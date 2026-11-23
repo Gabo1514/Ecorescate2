@@ -496,17 +496,16 @@ public class LimpiezaMonstruosa extends Minijuego {
         Rectangle2D r = t.rect;
         int depositados = 0;
         TipoMonstruo ultimo = null;
-        for (Iterator<TipoMonstruo> it = mochila.iterator(); it.hasNext(); ) {
-            TipoMonstruo m = it.next();
-            if (m.material != t.material) continue;
-            it.remove();
+        // Depósito en orden estricto (FIFO): se debe depositar el primer elemento de la mochila
+        while (!mochila.isEmpty() && mochila.get(0).material == t.material) {
+            TipoMonstruo m = mochila.remove(0);
             progresoReto(m.name(), 1);
             progresoReto(m.material.name(), 1);
             int puntos = sumarAcierto(10);
-            if (puntos == 0) break; // la partida ya terminó
-            estallidos.add(new Estallido(r.getCenterX() + depositados * 26 - 10, r.getY() - 6 - depositados * 14, "+" + puntos));
             depositados++;
             ultimo = m;
+            estallidos.add(new Estallido(r.getCenterX() + depositados * 26 - 10, r.getY() - 6 - depositados * 14, "+" + puntos));
+            if (puntos == 0) break; // la partida ya terminó
         }
         if (depositados > 0) {
             t.brillo = 0.6;
@@ -514,11 +513,13 @@ public class LimpiezaMonstruosa extends Minijuego {
             mostrarMensaje("¡Bien! " + ultimo.nombre + " es " + ultimo.descripcion + ".",
                     "Va en el tacho de " + t.material.nombre + ". ¡Sigue así y sube tu combo!");
         } else {
-            // ninguno de los que lleva es de este material: tacho equivocado
+            // Fuera de orden o tacho equivocado
             TipoMonstruo m = mochila.get(0);
             t.temblor = 0.5;
-            fallo("¡Tacho equivocado!", m.nombre + " es " + m.descripcion + ": va en el tacho de "
-                    + m.material.nombre + ", no en el de " + t.material.nombre + ".", r.getCenterX(), r.getMaxY() + 40, 0);
+            String msg = mochila.size() > 1
+                    ? "Primero debes reciclar " + m.nombre + " en el tacho de " + m.material.nombre + ", no en el de " + t.material.nombre + "."
+                    : m.nombre + " es " + m.descripcion + ": va en el tacho de " + m.material.nombre + ", no en el de " + t.material.nombre + ".";
+            fallo(mochila.size() > 1 ? "¡En orden!" : "¡Tacho equivocado!", msg, r.getCenterX(), r.getMaxY() + 40, 0);
         }
     }
 
@@ -556,10 +557,12 @@ public class LimpiezaMonstruosa extends Minijuego {
     @Override
     protected String[] pista() {
         if (poder > 0) return new String[]{"¡Poder de estrella!", "Corres más rápido y los monstruos vienen hacia ti."};
-        if (mochila.size() == CAPACIDAD) return new String[]{"¡Mochila llena!", "Lleva cada monstruo al tacho de su material."};
         if (mochila.isEmpty()) return new String[]{"¡Atrapa a los monstruos!", "Tócalos para guardarlos en tu mochila (máximo 5)."};
-        if (nivel <= 2) return new String[]{"Ahora llévalos a su tacho", "Botellín → plástico · Cajetón → papel · Latox → metal"};
-        return new String[]{"Ahora llévalos a su tacho", "Párate un momento frente al tacho de su material."};
+        TipoMonstruo primero = mochila.get(0);
+        if (mochila.size() == 1) {
+            return new String[]{"¡Llévalo a su tacho!", "Entrega " + primero.nombre + " en el tacho de " + primero.material.nombre + "."};
+        }
+        return new String[]{"¡Recicla en orden!", "Primero entrega " + primero.nombre + " (1º en la mochila) en " + primero.material.nombre + "."};
     }
 
     @Override
@@ -582,6 +585,11 @@ public class LimpiezaMonstruosa extends Minijuego {
             RoundRectangle2D celda = new RoundRectangle2D.Double(sx, 590, 32, 36, 9, 9);
             g.setColor(i < mochila.size() ? new Color(0xF4F1EA) : Estilo.MORADO_MEDIO);
             g.fill(celda);
+            if (i == 0 && !mochila.isEmpty()) {
+                g.setColor(Estilo.MENTA);
+                g.setStroke(new BasicStroke(2.5f));
+                g.draw(celda);
+            }
             if (i < mochila.size()) {
                 Graphics2D gm = (Graphics2D) g.create();
                 gm.clip(celda);

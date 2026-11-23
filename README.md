@@ -18,12 +18,9 @@
 
 El juego está desarrollado en **HTML5 Canvas, Vanilla JavaScript y Web Audio API procedural**, por lo que **no requiere instalar Node.js, librerías externas ni servidores complejos**:
 
-* **Opción Directa:** Abre el archivo `index.html` o `web/index.html` directamente con tu navegador (Chrome, Edge, Firefox, Safari).
-* **Con Servidor Local (Recomendado):**
-  ```bash
-  python -m http.server 8080 --directory web
-  ```
-  Luego abre en tu navegador: `http://localhost:8080/`
+* **Opción 1 (Navegador directo):** Abre el archivo `web/index.html` directamente en tu navegador web (Google Chrome, Microsoft Edge, Mozilla Firefox o Safari).
+* **Opción 2 (Con Live Server en VS Code):** Haz clic derecho sobre `web/index.html` y selecciona **"Open with Live Server"**.
+* **Opción 3 (Versión de Escritorio Java):** Haz doble clic en el archivo `EcoRescate.jar` o ejecútalo con `java -jar EcoRescate.jar`.
 
 ---
 

@@ -214,6 +214,44 @@ class AppEcoRescate {
             });
         }
 
+        // Formulario de configuración inicial de docente
+        const formSetup = document.getElementById('formSetupDocente');
+        if (formSetup) {
+            formSetup.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.procesarSetupDocente();
+            });
+        }
+
+        // Botón cambiar contraseña docente desde el panel
+        const btnCambiarClave = document.getElementById('btnCambiarClaveDocente');
+        const modalCambiarClave = document.getElementById('modalCambiarClaveDocente');
+        const btnCerrarCambiarClave = document.getElementById('btnCerrarModalCambiarClave');
+        const formCambiarClave = document.getElementById('formCambiarClaveDocente');
+
+        if (btnCambiarClave && modalCambiarClave) {
+            btnCambiarClave.addEventListener('click', () => {
+                window.audioEco.clic();
+                document.getElementById('inputClaveActualDocente').value = '';
+                document.getElementById('inputClaveNuevaDocente').value = '';
+                document.getElementById('inputClaveNuevaDocenteConf').value = '';
+                document.getElementById('errorCambiarClaveDocente').style.display = 'none';
+                document.getElementById('exitoCambiarClaveDocente').style.display = 'none';
+                modalCambiarClave.classList.add('activo');
+            });
+        }
+        if (btnCerrarCambiarClave && modalCambiarClave) {
+            btnCerrarCambiarClave.addEventListener('click', () => {
+                modalCambiarClave.classList.remove('activo');
+            });
+        }
+        if (formCambiarClave) {
+            formCambiarClave.addEventListener('submit', (e) => {
+                e.preventDefault();
+                this.procesarCambiarClaveDocente();
+            });
+        }
+
         // Botones del Panel Docente
         if (this.btnDescargarReporteDocente) {
             this.btnDescargarReporteDocente.addEventListener('click', () => {
@@ -385,6 +423,35 @@ class AppEcoRescate {
         if (this.panelLoginEstudiante) this.panelLoginEstudiante.style.display = esEst ? 'block' : 'none';
         if (this.panelLoginDocente) this.panelLoginDocente.style.display = esEst ? 'none' : 'block';
         if (this.errorLoginDocente) this.errorLoginDocente.style.display = 'none';
+
+        if (!esEst) {
+            this.actualizarVistaLoginDocente();
+        }
+    }
+
+    actualizarVistaLoginDocente() {
+        const tieneClave = window.storageEco.tieneClaveDocenteConfigurada();
+        const vistaLogin = document.getElementById('vistaDocenteLogin');
+        const vistaSetup = document.getElementById('vistaDocenteSetup');
+        if (vistaLogin && vistaSetup) {
+            vistaLogin.style.display = tieneClave ? 'block' : 'none';
+            vistaSetup.style.display = tieneClave ? 'none' : 'block';
+        }
+
+        const estado = window.storageEco.obtenerEstadoBloqueoDocente();
+        const bloqueoAlert = document.getElementById('bloqueoLoginDocente');
+        const submitBtn = document.getElementById('btnSubmitLoginDocente');
+        if (bloqueoAlert && submitBtn) {
+            if (estado.bloqueado) {
+                bloqueoAlert.style.display = 'block';
+                submitBtn.disabled = true;
+                const segSpan = document.getElementById('segundosBloqueo');
+                if (segSpan) segSpan.textContent = estado.segundosRestantes;
+            } else {
+                bloqueoAlert.style.display = 'none';
+                submitBtn.disabled = false;
+            }
+        }
     }
 
     abrirModalRegistro(tabInicial = 'ESTUDIANTE') {
@@ -476,15 +543,92 @@ class AppEcoRescate {
         const usuario = this.inputUsuarioDocente ? this.inputUsuarioDocente.value.trim() : 'Docente';
         const clave = this.inputClaveDocente ? this.inputClaveDocente.value.trim() : '';
 
-        const exito = window.storageEco.iniciarSesionDocente(usuario, clave);
-        if (exito) {
+        const res = window.storageEco.iniciarSesionDocente(usuario, clave);
+        if (res.exito) {
             window.audioEco.nivel();
             this.modalRegistro.classList.remove('activo');
             if (this.errorLoginDocente) this.errorLoginDocente.style.display = 'none';
+            if (this.inputClaveDocente) this.inputClaveDocente.value = '';
             this.mostrarPanelDocente();
+        } else if (res.requiereConfiguracion) {
+            this.actualizarVistaLoginDocente();
         } else {
             window.audioEco.error();
-            if (this.errorLoginDocente) this.errorLoginDocente.style.display = 'block';
+            if (this.errorLoginDocente) {
+                this.errorLoginDocente.textContent = res.mensaje || 'Contraseña incorrecta.';
+                this.errorLoginDocente.style.display = 'block';
+            }
+            if (res.bloqueado) {
+                this.actualizarVistaLoginDocente();
+            }
+        }
+    }
+
+    procesarSetupDocente() {
+        const usuario = document.getElementById('inputSetupUsuario').value.trim();
+        const clave = document.getElementById('inputSetupClave').value.trim();
+        const conf = document.getElementById('inputSetupClaveConf').value.trim();
+        const err = document.getElementById('errorSetupDocente');
+
+        if (clave !== conf) {
+            if (err) {
+                err.textContent = 'Las contraseñas no coinciden.';
+                err.style.display = 'block';
+            }
+            window.audioEco.error();
+            return;
+        }
+
+        const res = window.storageEco.configurarClaveDocente(usuario, clave);
+        if (res.exito) {
+            window.audioEco.estrella();
+            this.modalRegistro.classList.remove('activo');
+            this.mostrarPanelDocente();
+        } else {
+            if (err) {
+                err.textContent = res.mensaje || 'Error al configurar clave.';
+                err.style.display = 'block';
+            }
+            window.audioEco.error();
+        }
+    }
+
+    procesarCambiarClaveDocente() {
+        const actual = document.getElementById('inputClaveActualDocente').value.trim();
+        const nueva = document.getElementById('inputClaveNuevaDocente').value.trim();
+        const conf = document.getElementById('inputClaveNuevaDocenteConf').value.trim();
+        const err = document.getElementById('errorCambiarClaveDocente');
+        const exit = document.getElementById('exitoCambiarClaveDocente');
+
+        if (err) err.style.display = 'none';
+        if (exit) exit.style.display = 'none';
+
+        if (nueva !== conf) {
+            if (err) {
+                err.textContent = 'La confirmación no coincide con la nueva contraseña.';
+                err.style.display = 'block';
+            }
+            window.audioEco.error();
+            return;
+        }
+
+        const res = window.storageEco.cambiarClaveDocente(actual, nueva);
+        if (res.exito) {
+            window.audioEco.estrella();
+            if (exit) {
+                exit.textContent = res.mensaje || 'Contraseña actualizada.';
+                exit.style.display = 'block';
+            }
+            setTimeout(() => {
+                const modal = document.getElementById('modalCambiarClaveDocente');
+                if (modal) modal.classList.remove('activo');
+            }, 1200);
+        } else {
+            window.audioEco.error();
+            if (err) {
+                err.textContent = res.mensaje || 'Error al actualizar contraseña.';
+                err.style.display = 'block';
+            }
         }
     }
 
@@ -509,7 +653,7 @@ class AppEcoRescate {
         this.headerMonedas.textContent = perfil.monedas || 0;
 
         const totalEstrellas = window.storageEco.totalEstrellasGeneral(perfil);
-        this.headerEstrellas.textContent = `${totalEstrellas}/120`;
+        this.headerEstrellas.textContent = `${totalEstrellas}/144`;
 
         this.actualizarBarrasMenu(perfil);
     }
@@ -518,12 +662,13 @@ class AppEcoRescate {
         ['LIMPIEZA', 'AGUA', 'ENERGIA', 'VERDE'].forEach(juegoId => {
             const superados = window.storageEco.nivelesSuperadosJuego(juegoId, perfil);
             const estrellas = window.storageEco.totalEstrellasJuego(juegoId, perfil);
-            const pct = Math.round((superados / 10) * 100);
+            const totalNiv = (JUEGOS[juegoId] && JUEGOS[juegoId].niveles) ? JUEGOS[juegoId].niveles.length : 12;
+            const pct = Math.round((superados / totalNiv) * 100);
 
             const textoEl = document.getElementById(`progresoTexto${this.capitalizar(juegoId)}`);
             const barraEl = document.getElementById(`barra${this.capitalizar(juegoId)}`);
 
-            if (textoEl) textoEl.textContent = `${superados}/10 niveles (${estrellas} estrellas)`;
+            if (textoEl) textoEl.textContent = `${superados}/${totalNiv} niveles (${estrellas} estrellas)`;
             if (barraEl) barraEl.style.width = `${pct}%`;
         });
     }
@@ -623,23 +768,23 @@ class AppEcoRescate {
                 </td>
                 <td><span class="puesto-badge puesto-otro">${a.grado}° "${a.seccion}"</span></td>
                 <td>
-                    <span>${a.nivelesLimpieza}/10</span>
+                    <span>${a.nivelesLimpieza}/12</span>
                     <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasLimpieza}</span>
                 </td>
                 <td>
-                    <span>${a.nivelesAgua}/10</span>
+                    <span>${a.nivelesAgua}/12</span>
                     <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasAgua}</span>
                 </td>
                 <td>
-                    <span>${a.nivelesEnergia}/10</span>
+                    <span>${a.nivelesEnergia}/12</span>
                     <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasEnergia}</span>
                 </td>
                 <td>
-                    <span>${a.nivelesVerde}/10</span>
+                    <span>${a.nivelesVerde}/12</span>
                     <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasVerde}</span>
                 </td>
                 <td style="font-weight: 900; color: #B45309;">
-                    ★ ${a.totalEstrellas} / 120
+                    ★ ${a.totalEstrellas} / 144
                 </td>
                 <td style="text-align: center; min-width: 140px; background: #FAF5FF;">
                     <div class="caja-nota-editable" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
@@ -821,8 +966,8 @@ class AppEcoRescate {
                         </div>
                     </div>
                     <div style="margin-left: auto; text-align: right;">
-                        <div style="font-size: 18px; font-weight: 900; color: #B45309;">★ ${totalEstrellas} / 120</div>
-                        <div style="font-size: 12px; color: #15803D; font-weight: 800;">${totalNiveles} de 40 niveles superados</div>
+                        <div style="font-size: 18px; font-weight: 900; color: #B45309;">★ ${totalEstrellas} / 144</div>
+                        <div style="font-size: 12px; color: #15803D; font-weight: 800;">${totalNiveles} de 48 niveles superados</div>
                     </div>
                 </div>
 
@@ -934,7 +1079,7 @@ class AppEcoRescate {
         const info = JUEGOS[juegoId];
         const perfil = window.storageEco.obtenerPerfil();
 
-        for (let num = 1; num <= 10; num++) {
+        for (let num = 1; num <= info.niveles.length; num++) {
             const defNivel = info.niveles[num - 1];
             const desbloqueado = window.storageEco.estaDesbloqueado(juegoId, num, perfil);
             const estrellas = window.storageEco.obtenerEstrellasNivel(juegoId, num, perfil);
@@ -1568,16 +1713,16 @@ class AppEcoRescate {
             let progresoTexto = '';
             if (med.id === 'PRIMERA_MISION') progresoTexto = `${Math.min(1, totalSuperados)} / 1 nivel`;
             else if (med.id === 'EXPLORADOR') progresoTexto = `${new Set(historial.map(s => s.juegoId)).size} / 4 minijuegos`;
-            else if (med.id === 'RECICLADOR') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('LIMPIEZA', perfil)} / 10 niveles`;
-            else if (med.id === 'GUARDIAN') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('AGUA', perfil)} / 10 niveles`;
-            else if (med.id === 'CAZAVATIOS') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('ENERGIA', perfil)} / 10 niveles`;
-            else if (med.id === 'MANO_VERDE') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('VERDE', perfil)} / 10 niveles`;
+            else if (med.id === 'RECICLADOR') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('LIMPIEZA', perfil)} / 12 niveles`;
+            else if (med.id === 'GUARDIAN') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('AGUA', perfil)} / 12 niveles`;
+            else if (med.id === 'CAZAVATIOS') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('ENERGIA', perfil)} / 12 niveles`;
+            else if (med.id === 'MANO_VERDE') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('VERDE', perfil)} / 12 niveles`;
             else if (med.id === 'CIEN_LITROS') {
                 const litros = historial.filter(s => s.juegoId === 'AGUA').reduce((a, b) => a + (b.impacto || 0), 0);
                 progresoTexto = `${Math.round(litros)} / 100 Litros`;
             } else if (med.id === 'CONSTANTE') progresoTexto = `${historial.length} / 20 partidas`;
-            else if (med.id === 'COLECCIONISTA') progresoTexto = `${totalEstrellas} / 60 estrellas`;
-            else if (med.id === 'ECO_HEROE') progresoTexto = `${totalSuperados} / 40 niveles`;
+            else if (med.id === 'COLECCIONISTA') progresoTexto = `${totalEstrellas} / 75 estrellas`;
+            else if (med.id === 'ECO_HEROE') progresoTexto = `${totalSuperados} / 48 niveles`;
             else if (med.id === 'SABIO') {
                 const bien = historial.filter(s => s.preguntaCorrecta === 'SI').length;
                 progresoTexto = `${bien} / 5 desafíos`;

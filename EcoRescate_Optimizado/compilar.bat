@@ -4,7 +4,7 @@ setlocal
 cd /d "%~dp0"
 if exist bin rmdir /s /q bin
 mkdir bin
-dir /s /b src\*.java > fuentes.txt
+(for /r src %%f in (*.java) do @echo "%%f") > fuentes.txt
 
 set "JAVAC=javac"
 where javac >nul 2>nul

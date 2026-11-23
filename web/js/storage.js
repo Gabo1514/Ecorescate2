@@ -8,6 +8,8 @@ class GestorAlmacenamiento {
         this.CLAVE_PERFILES = 'ecorescate_perfiles_v1';
         this.CLAVE_ACTIVO = 'ecorescate_estudiante_activo_v1';
         this.CLAVE_DOCENTE = 'ecorescate_docente_sesion_v1';
+        this.CLAVE_AUTH_DOCENTE = 'ecorescate_docente_auth_v2';
+        this.CLAVE_INTENTOS_DOCENTE = 'ecorescate_docente_intentos_v1';
         this.perfiles = this.cargarPerfiles();
         this.inicializarDatosReferencia();
         this.estudianteActivo = this.cargarEstudianteActivo();
@@ -98,21 +100,175 @@ class GestorAlmacenamiento {
         } catch (e) {}
     }
 
-    // Sesión de docente
-    cargarSesionDocente() {
-        try {
-            const raw = localStorage.getItem(this.CLAVE_DOCENTE);
-            if (raw) return JSON.parse(raw);
-        } catch (e) {}
-        return null;
+    // ========================================================
+    // SEGURIDAD CRIPTOGRÁFICA Y CONTROL DE ACCESO DOCENTE
+    // ========================================================
+
+    /**
+     * Algoritmo de Hashing Criptográfico SHA-256 puro y estándar.
+     * Protege las credenciales sin exponer ninguna contraseña en código fuente ni texto plano.
+     */
+    sha256(ascii) {
+        function rightRotate(value, amount) {
+            return (value >>> amount) | (value << (32 - amount));
+        }
+        const mathPow = Math.pow;
+        const maxWord = mathPow(2, 32);
+        const lengthProperty = 'length';
+        let i, j;
+        let result = '';
+        const words = [];
+        const asciiBitLength = ascii[lengthProperty] * 8;
+        let hash = [];
+        const k = [];
+        let primeCounter = 0;
+        const isComposite = {};
+        for (let candidate = 2; primeCounter < 64; candidate++) {
+            if (!isComposite[candidate]) {
+                for (i = 0; i < 313; i += candidate) {
+                    isComposite[i] = candidate;
+                }
+                hash[primeCounter] = (mathPow(candidate, 0.5) * maxWord) | 0;
+                k[primeCounter++] = (mathPow(candidate, 1 / 3) * maxWord) | 0;
+            }
+        }
+        ascii += '\x80';
+        while (ascii[lengthProperty] % 64 - 56) ascii += '\x00';
+        for (i = 0; i < ascii[lengthProperty]; i++) {
+            j = ascii.charCodeAt(i);
+            if (j >> 8) return '';
+            words[i >> 2] |= j << ((3 - i) % 4) * 8;
+        }
+        words[words[lengthProperty]] = (asciiBitLength / maxWord) | 0;
+        words[words[lengthProperty]] = asciiBitLength;
+        for (j = 0; j < words[lengthProperty]; ) {
+            const w = words.slice(j, (j += 16));
+            const oldHash = hash;
+            hash = hash.slice(0, 8);
+            for (i = 0; i < 64; i++) {
+                const w15 = w[i - 15], w2 = w[i - 2];
+                const a = hash[0], e = hash[4];
+                const temp1 = hash[7]
+                    + (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25))
+                    + ((e & hash[5]) ^ (~e & hash[6]))
+                    + k[i]
+                    + (w[i] = (i < 16) ? w[i] : (
+                        w[i - 16]
+                        + (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3))
+                        + w[i - 7]
+                        + (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+                    ) | 0);
+                const temp2 = (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22))
+                    + ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+                hash = [(temp1 + temp2) | 0].concat(hash);
+                hash[4] = (hash[4] + temp1) | 0;
+            }
+            for (i = 0; i < 8; i++) {
+                hash[i] = (hash[i] + oldHash[i]) | 0;
+            }
+        }
+        for (i = 0; i < 8; i++) {
+            for (let b = 3; b >= 0; b--) {
+                const byte = (hash[i] >> (b * 8)) & 255;
+                result += ((byte < 16) ? '0' : '') + byte.toString(16);
+            }
+        }
+        return result;
     }
 
-    iniciarSesionDocente(usuario = 'Docente', clave = '') {
-        const pass = String(clave).trim().toLowerCase();
-        const clavesValidas = ['docente2026', 'profesor123', 'docente', 'admin', 'profesor', 'ica2026'];
-        if (!clavesValidas.includes(pass)) {
+    hashClave(clave) {
+        return this.sha256(`eco_ica_auth_salt_2026_${String(clave).trim()}_edu_pe`);
+    }
+
+    tieneClaveDocenteConfigurada() {
+        try {
+            const auth = localStorage.getItem(this.CLAVE_AUTH_DOCENTE);
+            return !!auth;
+        } catch (e) {
             return false;
         }
+    }
+
+    obtenerEstadoBloqueoDocente() {
+        try {
+            const raw = localStorage.getItem(this.CLAVE_INTENTOS_DOCENTE);
+            if (!raw) return { bloqueado: false, segundosRestantes: 0 };
+            const data = JSON.parse(raw);
+            const ahora = Date.now();
+            if (data.bloqueadoHasta && data.bloqueadoHasta > ahora) {
+                const segs = Math.ceil((data.bloqueadoHasta - ahora) / 1000);
+                return { bloqueado: true, segundosRestantes: segs };
+            }
+        } catch (e) {}
+        return { bloqueado: false, segundosRestantes: 0 };
+    }
+
+    registrarIntentoFallidoDocente() {
+        try {
+            let data = { intentos: 0, bloqueadoHasta: 0 };
+            const raw = localStorage.getItem(this.CLAVE_INTENTOS_DOCENTE);
+            if (raw) data = JSON.parse(raw);
+            data.intentos = (data.intentos || 0) + 1;
+            if (data.intentos >= 3) {
+                data.bloqueadoHasta = Date.now() + 30000; // 30 segundos de penalización
+                data.intentos = 0;
+            }
+            localStorage.setItem(this.CLAVE_INTENTOS_DOCENTE, JSON.stringify(data));
+            return data.bloqueadoHasta > Date.now() ? 30 : Math.max(0, 3 - data.intentos);
+        } catch (e) {
+            return 0;
+        }
+    }
+
+    limpiarIntentosFallidosDocente() {
+        try {
+            localStorage.removeItem(this.CLAVE_INTENTOS_DOCENTE);
+        } catch (e) {}
+    }
+
+    configurarClaveDocente(usuario = 'Docente', clave = '') {
+        const pass = String(clave).trim();
+        if (pass.length < 4) {
+            return { exito: false, mensaje: 'La contraseña debe tener al menos 4 caracteres.' };
+        }
+        const hash = this.hashClave(pass);
+        const data = {
+            usuario: usuario.trim() || 'Docente Responsable',
+            hash: hash,
+            creado: new Date().toISOString()
+        };
+        try {
+            localStorage.setItem(this.CLAVE_AUTH_DOCENTE, JSON.stringify(data));
+        } catch (e) {
+            return { exito: false, mensaje: 'Error al almacenar credenciales.' };
+        }
+
+        // Iniciar sesión inmediatamente
+        return this.crearSesionDocente(data.usuario);
+    }
+
+    cambiarClaveDocente(claveActual, claveNueva) {
+        if (!this.tieneClaveDocenteConfigurada()) {
+            return this.configurarClaveDocente('Docente', claveNueva);
+        }
+        try {
+            const auth = JSON.parse(localStorage.getItem(this.CLAVE_AUTH_DOCENTE));
+            if (auth.hash !== this.hashClave(claveActual)) {
+                return { exito: false, mensaje: 'La contraseña actual ingresada es incorrecta.' };
+            }
+            if (String(claveNueva).trim().length < 4) {
+                return { exito: false, mensaje: 'La nueva contraseña debe tener al menos 4 caracteres.' };
+            }
+            auth.hash = this.hashClave(claveNueva);
+            auth.actualizado = new Date().toISOString();
+            localStorage.setItem(this.CLAVE_AUTH_DOCENTE, JSON.stringify(auth));
+            return { exito: true, mensaje: 'Contraseña actualizada con éxito.' };
+        } catch (e) {
+            return { exito: false, mensaje: 'Error al actualizar credenciales.' };
+        }
+    }
+
+    crearSesionDocente(usuario) {
         const sesion = {
             usuario: usuario.trim() || 'Profesor de Primaria',
             rol: 'DOCENTE',
@@ -122,7 +278,59 @@ class GestorAlmacenamiento {
         try {
             localStorage.setItem(this.CLAVE_DOCENTE, JSON.stringify(sesion));
         } catch (e) {}
-        return true;
+        this.limpiarIntentosFallidosDocente();
+        return { exito: true };
+    }
+
+    iniciarSesionDocente(usuario = 'Docente', clave = '') {
+        // Verificar bloqueo por fuerza bruta
+        const estado = this.obtenerEstadoBloqueoDocente();
+        if (estado.bloqueado) {
+            return {
+                exito: false,
+                bloqueado: true,
+                segundosRestantes: estado.segundosRestantes,
+                mensaje: `Acceso suspendido temporalmente. Espera ${estado.segundosRestantes}s.`
+            };
+        }
+
+        // Si no está configurada, solicitar configuración inicial
+        if (!this.tieneClaveDocenteConfigurada()) {
+            return { exito: false, requiereConfiguracion: true };
+        }
+
+        try {
+            const auth = JSON.parse(localStorage.getItem(this.CLAVE_AUTH_DOCENTE));
+            const hashIngresado = this.hashClave(clave);
+            if (auth.hash === hashIngresado) {
+                return this.crearSesionDocente(usuario.trim() || auth.usuario || 'Docente');
+            }
+        } catch (e) {}
+
+        const restantes = this.registrarIntentoFallidoDocente();
+        if (restantes === 30) {
+            return {
+                exito: false,
+                bloqueado: true,
+                segundosRestantes: 30,
+                mensaje: 'Demasiados intentos fallidos. Suspendido por 30 segundos.'
+            };
+        }
+        return {
+            exito: false,
+            bloqueado: false,
+            intentosRestantes: restantes,
+            mensaje: `Contraseña incorrecta. Te quedan ${restantes} intento(s).`
+        };
+    }
+
+    // Sesión de docente
+    cargarSesionDocente() {
+        try {
+            const raw = localStorage.getItem(this.CLAVE_DOCENTE);
+            if (raw) return JSON.parse(raw);
+        } catch (e) {}
+        return null;
     }
 
     cerrarSesionDocente() {
@@ -401,13 +609,13 @@ class GestorAlmacenamiento {
                 return bien >= 5;
             }
             case 'RECICLADOR':
-                return this.nivelesSuperadosJuego('LIMPIEZA', perfil) >= 10;
+                return this.nivelesSuperadosJuego('LIMPIEZA', perfil) >= 12;
             case 'GUARDIAN':
-                return this.nivelesSuperadosJuego('AGUA', perfil) >= 10;
+                return this.nivelesSuperadosJuego('AGUA', perfil) >= 12;
             case 'CAZAVATIOS':
-                return this.nivelesSuperadosJuego('ENERGIA', perfil) >= 10;
+                return this.nivelesSuperadosJuego('ENERGIA', perfil) >= 12;
             case 'MANO_VERDE':
-                return this.nivelesSuperadosJuego('VERDE', perfil) >= 10;
+                return this.nivelesSuperadosJuego('VERDE', perfil) >= 12;
             case 'CIEN_LITROS': {
                 const litros = historial
                     .filter(s => s.juegoId === 'AGUA')
@@ -417,9 +625,9 @@ class GestorAlmacenamiento {
             case 'CONSTANTE':
                 return historial.length >= 20;
             case 'COLECCIONISTA':
-                return this.totalEstrellasGeneral(perfil) >= 60;
+                return this.totalEstrellasGeneral(perfil) >= 75;
             case 'ECO_HEROE':
-                return this.totalNivelesSuperados(perfil) >= 40;
+                return this.totalNivelesSuperados(perfil) >= 48;
             default:
                 return false;
         }
@@ -618,7 +826,7 @@ class GestorAlmacenamiento {
 
             const totalEstrellas = estrellasLimpieza + estrellasAgua + estrellasEnergia + estrellasVerde;
             const totalNiveles = nivelesLimpieza + nivelesAgua + nivelesEnergia + nivelesVerde;
-            const avancePct = Math.min(100, Math.round((totalNiveles / 40) * 100));
+            const avancePct = Math.min(100, Math.round((totalNiveles / 48) * 100));
 
             const impacto = this.obtenerImpacto(p);
             totalLitrosAgua += impacto.AGUA;
@@ -690,7 +898,7 @@ class GestorAlmacenamiento {
         };
     }
 
-    // Exportar informe pedagógico docente con formato enriquecido para Microsoft Excel (.xls)
+    // Exportar informe pedagógico docente con formato formal e institucional para Microsoft Excel (.xls)
     exportarExcel() {
         const escapeXml = (unsafe) => {
             if (unsafe === undefined || unsafe === null) return '';
@@ -747,8 +955,8 @@ class GestorAlmacenamiento {
 
                 const superado = (s.superado === 'SI' || s.superado === true);
                 const pregunta = (s.preguntaCorrecta === true || s.preguntaCorrecta === 'SI')
-                    ? 'CORRECTA'
-                    : ((s.preguntaCorrecta === false || s.preguntaCorrecta === 'NO') ? 'INCORRECTA' : 'N/A');
+                    ? 'Acierto'
+                    : ((s.preguntaCorrecta === false || s.preguntaCorrecta === 'NO') ? 'Requiere refuerzo' : 'No evaluado');
 
                 let escalaLiteral = s.escala;
                 let escalaDesc = s.escalaDesc;
@@ -758,20 +966,22 @@ class GestorAlmacenamiento {
                     escalaDesc = esc.descripcion;
                 }
 
+                const estrellasVal = Math.max(0, Math.min(3, Number(s.estrellas) || 0));
+                const criteriosLogrados = `${estrellasVal} de 3`;
+
                 filasPartidas.push({
                     dni: p.dni || p.codigo || 'S/DNI',
                     nombre: p.nombre || 'Estudiante',
-                    grado: p.grado ? `${p.grado}°` : '-',
+                    grado: p.grado ? `${p.grado}° Primaria` : '-',
                     seccion: p.seccion || '-',
                     fecha: formatearFecha(s.fecha),
                     minijuego: s.minijuego || s.juegoId || '-',
                     nivel: `Nivel ${s.nivel || 1}`,
-                    superado,
+                    condicion: superado ? 'Aprobado' : 'En proceso',
                     puntaje: Number(s.puntaje) || 0,
-                    estrellas: Number(s.estrellas) || 0,
+                    criteriosLogrados,
                     nota: notaPartida,
-                    escalaLiteral: escalaLiteral || 'A',
-                    escalaDesc: escalaDesc || '',
+                    escalaMINEDU: `${escalaLiteral} - ${escalaDesc}`,
                     precision: s.precisionPct !== undefined ? `${s.precisionPct}%` : '100%',
                     duracion: `${Math.floor((s.duracionSeg || 0) / 60)}:${String((s.duracionSeg || 0) % 60).padStart(2, '0')} min`,
                     aciertos: Number(s.aciertos) || 0,
@@ -779,7 +989,7 @@ class GestorAlmacenamiento {
                     impacto: `${impactoVal.toFixed(2)} ${s.unidadImpacto || ''}`.trim(),
                     pregunta,
                     califDocente: p.calificacionDocente ? `${p.calificacionDocente} / 20` : 'Sin calificar',
-                    obsDocente: p.observacionDocente || 'Sin observación registrada'
+                    obsDocente: p.observacionDocente || 'Sin observaciones registradas'
                 });
             }
         }
@@ -792,38 +1002,33 @@ class GestorAlmacenamiento {
         let filasHtml = '';
         filasPartidas.forEach((f, idx) => {
             const claseFila = idx % 2 === 0 ? 'fila-par' : 'fila-impar';
-            const claseSuperado = f.superado ? 'superado-si' : 'superado-no';
-            let claseEscala = 'badge-a';
-            if (f.escalaLiteral === 'AD') claseEscala = 'badge-ad';
-            else if (f.escalaLiteral === 'B') claseEscala = 'badge-b';
-            else if (f.escalaLiteral === 'C') claseEscala = 'badge-c';
-
-            const estrellasStr = '★'.repeat(f.estrellas) + (f.estrellas > 0 ? ` (${f.estrellas})` : '0');
 
             filasHtml += `
             <tr class="${claseFila}">
-                <td class="celda txt-centro mso-texto">${escapeXml(f.dni)}</td>
-                <td class="celda txt-izq" style="font-weight: bold;">${escapeXml(f.nombre)}</td>
-                <td class="celda txt-centro">${escapeXml(f.grado)}</td>
-                <td class="celda txt-centro">${escapeXml(f.seccion)}</td>
-                <td class="celda txt-centro">${escapeXml(f.fecha)}</td>
-                <td class="celda txt-izq">${escapeXml(f.minijuego)}</td>
-                <td class="celda txt-centro">${escapeXml(f.nivel)}</td>
-                <td class="celda ${claseSuperado}">${f.superado ? 'SÍ' : 'NO'}</td>
-                <td class="celda txt-der mso-numero">${f.puntaje}</td>
-                <td class="celda txt-centro" style="color: #D97706; font-weight: bold;">${escapeXml(estrellasStr)}</td>
-                <td class="celda txt-centro" style="font-weight: bold; font-size: 11pt;">${f.nota}</td>
-                <td class="celda ${claseEscala}">${escapeXml(f.escalaLiteral + ' • ' + f.escalaDesc)}</td>
-                <td class="celda txt-der">${escapeXml(f.precision)}</td>
-                <td class="celda txt-centro">${escapeXml(f.duracion)}</td>
-                <td class="celda txt-der mso-numero" style="color: #15803D;">${f.aciertos}</td>
-                <td class="celda txt-der mso-numero" style="color: ${f.errores > 0 ? '#B91C1C' : '#64748B'};">${f.errores}</td>
-                <td class="celda txt-izq">${escapeXml(f.impacto)}</td>
-                <td class="celda txt-centro" style="font-weight: 700; color: ${f.pregunta === 'CORRECTA' ? '#15803D' : (f.pregunta === 'INCORRECTA' ? '#B91C1C' : '#64748B')};">${escapeXml(f.pregunta)}</td>
-                <td class="celda txt-centro" style="font-weight: 700; color: #1E293B;">${escapeXml(f.califDocente)}</td>
-                <td class="celda txt-izq" style="color: #475569;">${escapeXml(f.obsDocente)}</td>
+                <td class="celda txt-centro mso-texto" style="border: 1px solid #718096;">${escapeXml(f.dni)}</td>
+                <td class="celda txt-izq celda-nombre" style="border: 1px solid #718096;">${escapeXml(f.nombre)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.grado)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.seccion)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.fecha)}</td>
+                <td class="celda txt-izq" style="border: 1px solid #718096;">${escapeXml(f.minijuego)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.nivel)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.condicion)}</td>
+                <td class="celda txt-der mso-numero" style="border: 1px solid #718096;">${f.puntaje}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.criteriosLogrados)}</td>
+                <td class="celda txt-centro celda-nota" style="border: 1px solid #718096;">${f.nota}</td>
+                <td class="celda txt-izq" style="border: 1px solid #718096;">${escapeXml(f.escalaMINEDU)}</td>
+                <td class="celda txt-der" style="border: 1px solid #718096;">${escapeXml(f.precision)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.duracion)}</td>
+                <td class="celda txt-der mso-numero" style="border: 1px solid #718096;">${f.aciertos}</td>
+                <td class="celda txt-der mso-numero" style="border: 1px solid #718096;">${f.errores}</td>
+                <td class="celda txt-izq" style="border: 1px solid #718096;">${escapeXml(f.impacto)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.pregunta)}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${escapeXml(f.califDocente)}</td>
+                <td class="celda txt-izq celda-obs" style="border: 1px solid #718096;">${escapeXml(f.obsDocente)}</td>
             </tr>`;
         });
+
+        const escalaPromedio = promedioNotas >= 17 ? 'AD - Logro Destacado' : (promedioNotas >= 14 ? 'A - Logro Esperado' : (promedioNotas >= 11 ? 'B - En Proceso' : 'C - En Inicio'));
 
         const htmlCompleto = `
 <html xmlns:o="urn:schemas-microsoft-com:office:office"
@@ -836,9 +1041,13 @@ class GestorAlmacenamiento {
         <x:ExcelWorkbook>
             <x:ExcelWorksheets>
                 <x:ExcelWorksheet>
-                    <x:Name>Informe Pedagógico EcoRescate</x:Name>
+                    <x:Name>Informe Pedagógico Institucional</x:Name>
                     <x:WorksheetOptions>
                         <x:DisplayGridlines/>
+                        <x:Print>
+                            <x:ValidPrinterInfo/>
+                            <x:Gridlines/>
+                        </x:Print>
                     </x:WorksheetOptions>
                 </x:ExcelWorksheet>
             </x:ExcelWorksheets>
@@ -847,82 +1056,120 @@ class GestorAlmacenamiento {
     <![endif]-->
     <style>
         body, table, td, th {
-            font-family: 'Segoe UI', Calibri, Arial, sans-serif;
+            font-family: 'Calibri', 'Segoe UI', Arial, sans-serif;
             font-size: 10pt;
             color: #1E293B;
         }
         table {
             border-collapse: collapse;
+            border: 1px solid #718096;
+            width: 100%;
         }
-        .banner-principal {
-            background-color: #15803D;
+        th, td {
+            border: 1px solid #718096;
+            mso-border-alt: solid #718096 .5pt;
+        }
+        .banner-nacional {
+            background-color: #0F2942;
             color: #FFFFFF;
-            font-size: 15pt;
+            font-size: 12pt;
             font-weight: bold;
             text-align: center;
-            height: 42px;
+            height: 34px;
             vertical-align: middle;
-            border: 2px solid #166534;
+            border: 1px solid #0F2942;
+            letter-spacing: 0.5px;
+        }
+        .banner-titulo {
+            background-color: #1E3A5F;
+            color: #FFFFFF;
+            font-size: 11pt;
+            font-weight: bold;
+            text-align: center;
+            height: 30px;
+            vertical-align: middle;
+            border: 1px solid #1E3A5F;
         }
         .banner-sub {
-            background-color: #DCFCE7;
-            color: #14532D;
-            font-size: 10.5pt;
-            font-weight: bold;
+            background-color: #F1F5F9;
+            color: #334155;
+            font-size: 9.5pt;
+            font-weight: 600;
             text-align: center;
-            height: 26px;
+            height: 24px;
             vertical-align: middle;
-            border: 1px solid #BBF7D0;
+            border: 1px solid #718096;
         }
         .meta-etiqueta {
-            background-color: #F1F5F9;
+            background-color: #F8FAFC;
             color: #475569;
-            font-weight: bold;
-            font-size: 9.5pt;
-            border: 1px solid #CBD5E1;
-            padding: 6px 10px;
+            font-weight: 600;
+            font-size: 9pt;
+            border: 1px solid #718096;
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: middle;
         }
         .meta-valor {
             background-color: #FFFFFF;
             color: #0F172A;
+            font-weight: normal;
+            font-size: 9.5pt;
+            border: 1px solid #718096;
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: middle;
+        }
+        .meta-valor-destacado {
+            background-color: #FFFFFF;
+            color: #0F2942;
             font-weight: bold;
-            font-size: 10pt;
-            border: 1px solid #CBD5E1;
-            padding: 6px 10px;
+            font-size: 9.5pt;
+            border: 1px solid #718096;
+            padding: 5px 8px;
+            text-align: left;
+            vertical-align: middle;
         }
         th.col-header {
-            background-color: #1E293B;
+            background-color: #1E3A5F;
             color: #FFFFFF;
             font-weight: bold;
-            font-size: 10pt;
+            font-size: 9pt;
             text-align: center;
             vertical-align: middle;
-            border: 1px solid #0F172A;
-            height: 34px;
-            padding: 6px 8px;
+            border: 1px solid #0F2942;
+            height: 32px;
+            padding: 6px 4px;
         }
         td.celda {
-            border: 1px solid #CBD5E1;
-            padding: 6px 8px;
+            border: 1px solid #718096;
+            padding: 5px 6px;
             vertical-align: middle;
-            font-size: 9.5pt;
+            font-size: 9pt;
+            color: #1E293B;
+        }
+        .celda-nombre {
+            font-weight: 600;
+            color: #0F172A;
+        }
+        .celda-nota {
+            font-weight: bold;
+            color: #0F2942;
+        }
+        .celda-obs {
+            color: #475569;
+            font-size: 8.5pt;
         }
         .fila-par { background-color: #FFFFFF; }
         .fila-impar { background-color: #F8FAFC; }
-        .badge-ad { background-color: #DCFCE7; color: #15803D; font-weight: bold; text-align: center; }
-        .badge-a  { background-color: #EFF6FF; color: #1D4ED8; font-weight: bold; text-align: center; }
-        .badge-b  { background-color: #FEF9C3; color: #A16207; font-weight: bold; text-align: center; }
-        .badge-c  { background-color: #FEE2E2; color: #B91C1C; font-weight: bold; text-align: center; }
-        .superado-si { background-color: #DCFCE7; color: #166534; font-weight: bold; text-align: center; }
-        .superado-no { background-color: #FEE2E2; color: #991B1B; font-weight: bold; text-align: center; }
         .fila-total {
-            background-color: #E2E8F0;
+            background-color: #F1F5F9;
             color: #0F172A;
             font-weight: bold;
-            font-size: 10pt;
-            border-top: 3px double #475569;
-            border-bottom: 2px solid #475569;
-            height: 32px;
+            font-size: 9.5pt;
+            border-top: 2px solid #0F2942;
+            border-bottom: 3px double #0F2942;
+            height: 30px;
         }
         .txt-centro { text-align: center; }
         .txt-izq { text-align: left; }
@@ -932,76 +1179,76 @@ class GestorAlmacenamiento {
     </style>
 </head>
 <body>
-    <table>
+    <table border="1" bordercolor="#718096" cellpadding="5" cellspacing="0" style="border-collapse: collapse; border: 1px solid #718096;">
         <colgroup>
-            <col width="110"> <!-- DNI -->
-            <col width="220"> <!-- Estudiante -->
-            <col width="65">  <!-- Grado -->
-            <col width="65">  <!-- Sección -->
-            <col width="135"> <!-- Fecha y Hora -->
-            <col width="175"> <!-- Minijuego -->
+            <col width="105"> <!-- DNI -->
+            <col width="210"> <!-- Estudiante -->
+            <col width="90">  <!-- Grado -->
+            <col width="70">  <!-- Sección -->
+            <col width="130"> <!-- Fecha y Hora -->
+            <col width="165"> <!-- Actividad Pedagógica -->
             <col width="75">  <!-- Nivel -->
-            <col width="95">  <!-- Superado -->
-            <col width="90">  <!-- Puntaje -->
-            <col width="95">  <!-- Estrellas -->
-            <col width="85">  <!-- Nota (1-20) -->
-            <col width="170"> <!-- Nivel MINEDU -->
-            <col width="90">  <!-- Precisión -->
-            <col width="95">  <!-- Duración -->
-            <col width="75">  <!-- Aciertos -->
-            <col width="75">  <!-- Errores -->
-            <col width="180"> <!-- Impacto Ambiental -->
-            <col width="125"> <!-- Desafío del Saber -->
+            <col width="90">  <!-- Condición -->
+            <col width="85">  <!-- Puntaje -->
+            <col width="105"> <!-- Criterios Logrados -->
+            <col width="80">  <!-- Nota (0-20) -->
+            <col width="170"> <!-- Escala MINEDU -->
+            <col width="80">  <!-- Precisión -->
+            <col width="85">  <!-- Duración -->
+            <col width="70">  <!-- Aciertos -->
+            <col width="70">  <!-- Errores -->
+            <col width="220"> <!-- Impacto Ambiental -->
+            <col width="125"> <!-- Evaluación Teórica -->
             <col width="115"> <!-- Calif. Docente -->
-            <col width="320"> <!-- Observación Pedagógica -->
+            <col width="280"> <!-- Observación Pedagógica -->
         </colgroup>
         <thead>
             <tr>
-                <th colspan="20" class="banner-principal">OPERACIÓN ECORESCATE • INFORME PEDAGÓGICO DE DESEMPEÑO AMBIENTAL</th>
+                <th colspan="20" class="banner-nacional" style="border: 1px solid #0F2942;">REPÚBLICA DEL PERÚ • MINISTERIO DE EDUCACIÓN • DIRECCIÓN REGIONAL DE EDUCACIÓN DE ICA</th>
             </tr>
             <tr>
-                <th colspan="20" class="banner-sub">Monitoreo de Competencias Escolares y Métricas de Preservación del Medio Ambiente • Ica, Perú</th>
+                <th colspan="20" class="banner-titulo" style="border: 1px solid #1E3A5F;">REGISTRO OFICIAL DE EVALUACIÓN PEDAGÓGICA Y MONITOREO DE DESEMPEÑO AMBIENTAL</th>
             </tr>
             <tr>
-                <td colspan="3" class="meta-etiqueta">Fecha de Emisión:</td>
-                <td colspan="4" class="meta-valor">${escapeXml(fechaActual)}</td>
-                <td colspan="3" class="meta-etiqueta">Total Estudiantes:</td>
-                <td colspan="3" class="meta-valor">${totalAlumnos} registrados</td>
-                <td colspan="3" class="meta-etiqueta">Partidas Evaluadas:</td>
-                <td colspan="4" class="meta-valor">${totalPartidas} registros</td>
+                <th colspan="20" class="banner-sub" style="border: 1px solid #718096;">Proyecto Curricular de Educación Ambiental Escolar • Operación EcoRescate (Nivel Primaria)</th>
             </tr>
             <tr>
-                <td colspan="3" class="meta-etiqueta">Promedio General del Salón:</td>
-                <td colspan="4" class="meta-valor" style="color: #15803D;">${promedioNotas} / 20 (${promedioNotas >= 17 ? 'AD - Logro Destacado' : (promedioNotas >= 14 ? 'A - Logro Esperado' : 'B - En Proceso')})</td>
-                <td colspan="3" class="meta-etiqueta">Puntaje Promedio:</td>
-                <td colspan="3" class="meta-valor">${promedioPuntaje.toLocaleString()} pts</td>
-                <td colspan="3" class="meta-etiqueta">Impacto Ecológico Total:</td>
-                <td colspan="4" class="meta-valor" style="font-size: 9.5pt;">${residuosReciclados.toFixed(1)} kg reciclados • ${aguaAhorrada.toFixed(1)} L agua • ${energiaAhorrada.toFixed(1)} kWh</td>
+                <td colspan="3" class="meta-etiqueta" style="border: 1px solid #718096;">Fecha de Emisión:</td>
+                <td colspan="4" class="meta-valor" style="border: 1px solid #718096;">${escapeXml(fechaActual)}</td>
+                <td colspan="3" class="meta-etiqueta" style="border: 1px solid #718096;">Estudiantes Registrados:</td>
+                <td colspan="3" class="meta-valor" style="border: 1px solid #718096;">${totalAlumnos} alumnos</td>
+                <td colspan="3" class="meta-etiqueta" style="border: 1px solid #718096;">Actividades Evaluadas:</td>
+                <td colspan="4" class="meta-valor" style="border: 1px solid #718096;">${totalPartidas} registros</td>
             </tr>
             <tr>
-                <td colspan="20" style="height: 12px; border: none; background: transparent;"></td>
+                <td colspan="3" class="meta-etiqueta" style="border: 1px solid #718096;">Promedio General del Salón:</td>
+                <td colspan="4" class="meta-valor-destacado" style="border: 1px solid #718096;">${promedioNotas} / 20 (${escalaPromedio})</td>
+                <td colspan="3" class="meta-etiqueta" style="border: 1px solid #718096;">Puntaje Promedio:</td>
+                <td colspan="3" class="meta-valor" style="border: 1px solid #718096;">${promedioPuntaje.toLocaleString()} pts</td>
+                <td colspan="3" class="meta-etiqueta" style="border: 1px solid #718096;">Consolidado Ecológico:</td>
+                <td colspan="4" class="meta-valor" style="font-size: 9pt; border: 1px solid #718096;">${residuosReciclados.toFixed(1)} kg reciclados | ${aguaAhorrada.toFixed(1)} L agua | ${energiaAhorrada.toFixed(1)} kWh</td>
             </tr>
             <tr>
-                <th class="col-header">DNI / Código</th>
-                <th class="col-header">Estudiante</th>
-                <th class="col-header">Grado</th>
-                <th class="col-header">Sección</th>
-                <th class="col-header">Fecha y Hora</th>
-                <th class="col-header">Minijuego Ambiental</th>
-                <th class="col-header">Nivel</th>
-                <th class="col-header">Superado</th>
-                <th class="col-header">Puntaje</th>
-                <th class="col-header">Estrellas</th>
-                <th class="col-header">Nota (1-20)</th>
-                <th class="col-header">Escala MINEDU</th>
-                <th class="col-header">Precisión</th>
-                <th class="col-header">Duración</th>
-                <th class="col-header">Aciertos</th>
-                <th class="col-header">Errores</th>
-                <th class="col-header">Impacto Ambiental</th>
-                <th class="col-header">Desafío del Saber</th>
-                <th class="col-header">Calif. Docente</th>
-                <th class="col-header">Observación Pedagógica del Docente</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">DNI / Código</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Apellidos y Nombres</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Grado</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Sección</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Fecha y Hora</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Actividad Ambiental</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Nivel</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Condición</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Puntaje</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Criterios Logrados</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Nota (0-20)</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Nivel de Logro (MINEDU)</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Precisión</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Duración</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Aciertos</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Errores</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Impacto Ambiental Cuantificado</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Evaluación Teórica</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Calif. Docente</th>
+                <th class="col-header" style="border: 1px solid #0F2942;">Observación Pedagógica del Docente</th>
             </tr>
         </thead>
         <tbody>
@@ -1009,17 +1256,17 @@ class GestorAlmacenamiento {
         </tbody>
         <tfoot>
             <tr class="fila-total">
-                <td class="celda txt-centro" colspan="4">PROMEDIOS Y TOTALES:</td>
-                <td class="celda txt-centro" colspan="4">${totalPartidas} partidas analizadas</td>
-                <td class="celda txt-der mso-numero">${promedioPuntaje}</td>
-                <td class="celda txt-centro">-</td>
-                <td class="celda txt-centro">${promedioNotas}</td>
-                <td class="celda txt-centro">${promedioNotas >= 17 ? 'AD' : (promedioNotas >= 14 ? 'A' : 'B')}</td>
-                <td class="celda txt-der">${totalPartidas > 0 ? Math.round((sumaAciertos / Math.max(1, sumaAciertos + sumaErrores)) * 100) : 0}%</td>
-                <td class="celda txt-centro">-</td>
-                <td class="celda txt-der mso-numero" style="color: #15803D;">${sumaAciertos}</td>
-                <td class="celda txt-der mso-numero" style="color: ${sumaErrores > 0 ? '#B91C1C' : '#64748B'};">${sumaErrores}</td>
-                <td class="celda txt-izq" colspan="4">Impacto ambiental registrado en Ica</td>
+                <td class="celda txt-centro" colspan="4" style="border: 1px solid #718096;">CONSOLIDADO GENERAL:</td>
+                <td class="celda txt-centro" colspan="4" style="border: 1px solid #718096;">${totalPartidas} registros evaluados</td>
+                <td class="celda txt-der mso-numero" style="border: 1px solid #718096;">${promedioPuntaje}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">-</td>
+                <td class="celda txt-centro celda-nota" style="border: 1px solid #718096;">${promedioNotas}</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">${promedioNotas >= 17 ? 'AD' : (promedioNotas >= 14 ? 'A' : (promedioNotas >= 11 ? 'B' : 'C'))}</td>
+                <td class="celda txt-der" style="border: 1px solid #718096;">${totalPartidas > 0 ? Math.round((sumaAciertos / Math.max(1, sumaAciertos + sumaErrores)) * 100) : 0}%</td>
+                <td class="celda txt-centro" style="border: 1px solid #718096;">-</td>
+                <td class="celda txt-der mso-numero" style="border: 1px solid #718096;">${sumaAciertos}</td>
+                <td class="celda txt-der mso-numero" style="border: 1px solid #718096;">${sumaErrores}</td>
+                <td class="celda txt-izq" colspan="4" style="border: 1px solid #718096;">Registro de preservación ambiental en Ica</td>
             </tr>
         </tfoot>
     </table>
@@ -1030,37 +1277,37 @@ class GestorAlmacenamiento {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ecorescate_informe_docente_${new Date().toISOString().slice(0, 10)}.xls`;
+        a.download = `ecorescate_registro_pedagogico_${new Date().toISOString().slice(0, 10)}.xls`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);
         URL.revokeObjectURL(url);
     }
 
-    // Exportar datos planos docentes a CSV con encabezados legibles en español
+    // Exportar datos planos docentes a CSV con encabezados formales e institucionales
     exportarCSV() {
         const CABECERA = [
-            'DNI / Código',
-            'Estudiante',
+            'DNI / Codigo',
+            'Apellidos y Nombres',
             'Grado',
-            'Sección',
+            'Seccion',
             'Fecha y Hora',
-            'Minijuego',
+            'Actividad Pedagogica',
             'Nivel',
-            'Misión Superada',
+            'Condicion',
             'Puntaje (pts)',
-            'Estrellas',
-            'Nota Vigesimal (1 al 20)',
-            'Escala MINEDU',
-            'Precisión (%)',
-            'Duración (seg)',
+            'Criterios Logrados (0 a 3)',
+            'Nota Vigesimal (0 al 20)',
+            'Nivel de Logro (MINEDU)',
+            'Precision (%)',
+            'Duracion (seg)',
             'Aciertos',
             'Errores',
             'Impacto Cuantificado',
             'Unidad de Impacto',
-            'Desafío del Saber',
-            'Calificación Docente',
-            'Observación Pedagógica'
+            'Evaluacion Teorica',
+            'Calificacion Docente',
+            'Observacion Pedagogica'
         ].join(';');
 
         const formatearFecha = (fStr) => {
@@ -1086,12 +1333,13 @@ class GestorAlmacenamiento {
             for (const s of (p.partidas || [])) {
                 const notaPartida = Number(s.nota) || (s.superado === 'SI' || s.superado === true ? 18 : 8);
                 const escalaPartida = s.escala || ((typeof obtenerEscalaMINEDU === 'function') ? obtenerEscalaMINEDU(notaPartida).literal : 'A');
-                const superado = (s.superado === 'SI' || s.superado === true) ? 'SÍ' : 'NO';
+                const superado = (s.superado === 'SI' || s.superado === true) ? 'Aprobado' : 'En proceso';
                 const pregunta = (s.preguntaCorrecta === true || s.preguntaCorrecta === 'SI')
-                    ? 'CORRECTA'
-                    : ((s.preguntaCorrecta === false || s.preguntaCorrecta === 'NO') ? 'INCORRECTA' : 'N/A');
+                    ? 'Acierto'
+                    : ((s.preguntaCorrecta === false || s.preguntaCorrecta === 'NO') ? 'Requiere refuerzo' : 'No evaluado');
 
                 const obsLimpia = (p.observacionDocente || '').replace(/"/g, '""');
+                const estrellasVal = Math.max(0, Math.min(3, Number(s.estrellas) || 0));
 
                 const campos = [
                     p.dni || p.codigo || 'S/DNI',
@@ -1103,7 +1351,7 @@ class GestorAlmacenamiento {
                     s.nivel || 1,
                     superado,
                     s.puntaje || 0,
-                    s.estrellas || 0,
+                    `"${estrellasVal} de 3"`,
                     notaPartida,
                     escalaPartida,
                     s.precisionPct !== undefined ? `${s.precisionPct}%` : '100%',
@@ -1125,7 +1373,7 @@ class GestorAlmacenamiento {
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `ecorescate_datos_docente_${new Date().toISOString().slice(0, 10)}.csv`;
+        a.download = `ecorescate_registro_docente_${new Date().toISOString().slice(0, 10)}.csv`;
         document.body.appendChild(a);
         a.click();
         document.body.removeChild(a);

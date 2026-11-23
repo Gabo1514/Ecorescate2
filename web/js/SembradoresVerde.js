@@ -51,6 +51,16 @@ class SembradoresVerde extends MinijuegoBase {
             { x: 800, y: 280, color: '#F43F5E', fase: 4.2, vel: 1.0 }
         ];
 
+        this.abejas = [
+            { x: 260, y: 280, fase: 0, vel: 1.6 },
+            { x: 620, y: 320, fase: 2.5, vel: 1.9 }
+        ];
+
+        this.olaCalorTiempo = 0;
+        this.proximaOlaCalor = 14.0;
+        this.nubeMagica = null;
+        this.tiempoProximaNube = 15;
+
         this.nubes = [
             { x: 50, y: 135, vel: 14, escala: 0.9 },
             { x: 380, y: 120, vel: 18, escala: 1.1 },
@@ -183,8 +193,28 @@ class SembradoresVerde extends MinijuegoBase {
         this.proximaBasura -= dt;
         if (this.proximaBasura <= 0) {
             this.generarBasuraAleatoria();
-            const cadenciaBasura = Math.max(3.5, 7.5 - (this.nivelNumero - 1) * 0.3);
+            const cadenciaBasura = Math.max(3.2, 7.5 - (this.nivelNumero - 1) * 0.3);
             this.proximaBasura = cadenciaBasura * (0.8 + Math.random() * 0.4);
+        }
+
+        // 1.5 Aparición de la Nube Mágica de Lluvia
+        if (!this.nubeMagica) {
+            this.tiempoProximaNube -= dt;
+            if (this.tiempoProximaNube <= 0) {
+                this.nubeMagica = {
+                    x: 140 + Math.random() * 700,
+                    y: 130,
+                    vida: 8.5,
+                    tiempo: 0
+                };
+            }
+        } else {
+            this.nubeMagica.vida -= dt;
+            this.nubeMagica.tiempo += dt;
+            if (this.nubeMagica.vida <= 0) {
+                this.nubeMagica = null;
+                this.tiempoProximaNube = 20;
+            }
         }
 
         // 2. Mover nubes decorativas
@@ -193,11 +223,17 @@ class SembradoresVerde extends MinijuegoBase {
             if (n.x > this.ANCHO + 80) n.x = -120;
         });
 
-        // 3. Mover mariposas polinizadoras
+        // 3. Mover mariposas polinizadoras y abejas
         this.mariposas.forEach(m => {
             m.fase += dt * m.vel;
             m.x = 500 + Math.sin(this.relojTotal * 0.4 * m.vel + m.fase) * 420;
             m.y = 310 + Math.sin(this.relojTotal * 0.9 + m.fase * 1.5) * 110;
+        });
+
+        this.abejas.forEach(b => {
+            b.fase += dt * b.vel;
+            b.x = 500 + Math.cos(this.relojTotal * 0.5 + b.fase) * 350;
+            b.y = 290 + Math.sin(this.relojTotal * 1.1 + b.fase * 1.4) * 80;
         });
 
         // 4. Actualizar lógica biológica de cada parcela
@@ -286,6 +322,33 @@ class SembradoresVerde extends MinijuegoBase {
     }
 
     alPresionar(x, y) {
+        // Revisar si tocó la Nube Mágica de Lluvia
+        if (this.nubeMagica && Math.hypot(x - this.nubeMagica.x, y - this.nubeMagica.y) < 38) {
+            const nx = this.nubeMagica.x;
+            const ny = this.nubeMagica.y;
+            this.nubeMagica = null;
+            this.tiempoProximaNube = 22;
+
+            // Riega todas las parcelas que estén creciendo
+            this.parcelas.forEach(p => {
+                if (p.estado === 'CRECIENDO') {
+                    p.agua = 0.95;
+                    p.riegoAnim = 1.0;
+                    this.crearChispas(p.x + p.w / 2, p.y + p.h / 2, '#38BDF8', 12);
+                }
+            });
+
+            this.medidor = Math.min(1.0, this.medidor + 0.18);
+            this.puntaje += 35;
+            this.racha += 2;
+            this.crearChispas(nx, ny, '#38BDF8', 30);
+            this.crearTextoFlotante('🌧️ ¡LLUVIA MÁGICA NUTRITIVA! +35', nx, ny - 20, '#38BDF8', 1.4);
+            window.audioEco.poder();
+            this.hablarMascota('¡Lluvia Mágica! ¡Todas las plantitas florecen felices!');
+            this.mostrarToastInfo('¡Lluvia Mágica! Todas las plantas regadas a la perfección.');
+            return;
+        }
+
         // 1. Revisar si pulsó un botón de herramienta en la hotbar superior
         for (const btn of this.botonesHerramientas) {
             if (x >= btn.x && x <= btn.x + btn.w && y >= btn.y && y <= btn.y + btn.h + 16) {
@@ -323,6 +386,15 @@ class SembradoresVerde extends MinijuegoBase {
             return;
         }
 
+        const ecoDatosHuerto = [
+            'En la árida costa de Ica, los biohuertos escolares crean microclimas verdes y enriquecen la tierra.',
+            'Regar solo cuando la tierra está seca previene la asfixia radicular y ahorra hasta 60% de agua.',
+            'Las abejas y mariposas polinizan el 75% de los cultivos agrícolas en los valles del Perú.',
+            'El compost escolar elaborado con restos orgánicos reemplaza los fertilizantes químicos.',
+            'Los huarangos y algarrobos son árboles nativos de Ica que retienen humedad y frenan la desertificación.'
+        ];
+        const pildoraHuerto = ecoDatosHuerto[Math.floor(Math.random() * ecoDatosHuerto.length)];
+
         switch (this.herramientaActual) {
             case 'SEMILLA': {
                 if (parcela.estado === 'VACIA') {
@@ -334,6 +406,7 @@ class SembradoresVerde extends MinijuegoBase {
 
                     this.acierto(6, cx, cy - 8, 'SIEMBRA');
                     this.crearChispas(cx, cy - 8, '#4ADE80', 16);
+                    this.mostrarToastInfo(`¡Siembra exitosa! 💡 ${pildoraHuerto}`);
                 } else if (parcela.estado === 'CRECIENDO' && parcela.agua < this.LIMITE_HUMEDA) {
                     this.mostrarToastInfo('Esta planta necesita agua: usa Regar [2]');
                 } else {
@@ -354,6 +427,7 @@ class SembradoresVerde extends MinijuegoBase {
 
                         this.acierto(bonoSed, cx, cy - 14, 'RIEGO');
                         this.crearChispas(cx, cy - 10, '#38BDF8', 22);
+                        this.mostrarToastInfo(`¡Riego medido perfecto! 💡 ${pildoraHuerto}`);
                     } else {
                         // ERROR PEDAGÓGICO DE RIEGO EN EXCESO
                         this.registrarError('¡Demasiada agua! La tierra aún está húmeda. Regar de más asfixia las raíces.', 0.06);
@@ -408,6 +482,44 @@ class SembradoresVerde extends MinijuegoBase {
 
         // 7. Cursor flotante con la herramienta activa
         this.dibujarCursorHerramienta(ctx);
+
+        // 8. Nube Mágica de Lluvia flotante
+        if (this.nubeMagica) {
+            const n = this.nubeMagica;
+            const bob = Math.sin(n.tiempo * 5) * 5;
+            const parpadea = n.vida < 2 && Math.floor(n.tiempo * 8) % 2 === 0;
+            if (!parpadea) {
+                ctx.save();
+                ctx.translate(n.x, n.y + bob);
+
+                // Halo celestial
+                ctx.fillStyle = 'rgba(186, 230, 253, 0.45)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 32, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Círculo nuboso
+                ctx.fillStyle = '#0284C7';
+                ctx.strokeStyle = '#2A2340';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Icono
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🌧️', 0, 1);
+
+                ctx.fillStyle = '#2A2340';
+                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.fillText('¡LLUVIA!', 0, 32);
+                ctx.restore();
+            }
+        }
     }
 
     dibujarFondoNaturaleza(ctx, esNivelCalor) {

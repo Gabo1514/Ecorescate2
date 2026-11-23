@@ -29,6 +29,8 @@ class ApagaAhorra extends MinijuegoBase {
         this.proximoCargador = 0;
         this.apagadosTotales = 0;
         this.vioCargador = false;
+        this.ultimoApagado = 0;
+        this.rachaApagados = 0;
 
         // Estrellas parpadeantes para el cielo nocturno
         this.estrellasCielo = [];
@@ -71,9 +73,14 @@ class ApagaAhorra extends MinijuegoBase {
     reiniciar() {
         this.apagadosTotales = 0;
         this.vioCargador = false;
+        this.ultimoApagado = 0;
+        this.rachaApagados = 0;
         this.proximaClase = 2.0;
         this.proximoOlvido = 1.8;
         this.proximoCargador = 4.5;
+        this.bateriaSolar = null;
+        this.tiempoProximaBateria = 15;
+        this.congelarConsumo = 0;
 
         const nombres = [
             'Aula 1.° A', 'Biblioteca', 'Sala de Cómputo',
@@ -252,6 +259,30 @@ class ApagaAhorra extends MinijuegoBase {
             }
         }
 
+        // 3.5 Temporizador y ciclo de la Eco-Batería Solar
+        if (this.congelarConsumo > 0) {
+            this.congelarConsumo = Math.max(0, this.congelarConsumo - dt);
+        }
+
+        if (!this.bateriaSolar) {
+            this.tiempoProximaBateria -= dt;
+            if (this.tiempoProximaBateria <= 0) {
+                this.bateriaSolar = {
+                    x: 140 + Math.random() * 700,
+                    y: 135,
+                    vida: 8.5,
+                    tiempo: 0
+                };
+            }
+        } else {
+            this.bateriaSolar.vida -= dt;
+            this.bateriaSolar.tiempo += dt;
+            if (this.bateriaSolar.vida <= 0) {
+                this.bateriaSolar = null;
+                this.tiempoProximaBateria = 20;
+            }
+        }
+
         // 4. Actualizar estado interno de cada ambiente y consumo del medidor
         const multiplicadorConsumo = 0.8 + (this.nivelNumero - 1) * 0.05;
 
@@ -279,15 +310,36 @@ class ApagaAhorra extends MinijuegoBase {
                 const gastaInutilmente = e.encendido && (a.ocupado <= 0 || e.tipo === 'CARGADOR');
                 if (gastaInutilmente) {
                     e.desperdicio += dt;
-                    // Reducir la barra de energía del colegio
-                    const drenaje = dt * e.consumo * multiplicadorConsumo;
-                    this.medidor = Math.max(0, this.medidor - drenaje);
+                    // Reducir la barra de energía del colegio si no está congelado por la batería solar
+                    if (this.congelarConsumo <= 0) {
+                        const drenaje = dt * e.consumo * multiplicadorConsumo;
+                        this.medidor = Math.max(0, this.medidor - drenaje);
+                    }
                 }
             });
         });
     }
 
     alPresionar(x, y) {
+        // Revisar si tocó la Eco-Batería Solar flotante
+        if (this.bateriaSolar && Math.hypot(x - this.bateriaSolar.x, y - this.bateriaSolar.y) < 38) {
+            const bx = this.bateriaSolar.x;
+            const by = this.bateriaSolar.y;
+            this.bateriaSolar = null;
+            this.tiempoProximaBateria = 20;
+
+            this.medidor = Math.min(1.0, this.medidor + 0.22);
+            this.congelarConsumo = 6.0;
+            this.puntaje += 35;
+            this.racha += 2;
+            this.crearChispas(bx, by, '#FBBF24', 28);
+            this.crearTextoFlotante('☀️ ¡ENERGÍA SOLAR LIMPIA! +35', bx, by - 20, '#F59E0B', 1.4);
+            window.audioEco.poder();
+            this.hablarMascota('¡Energía Solar de Ica! ¡Gasto congelado por 6s!');
+            this.mensajeToast = { texto: '¡Eco-Batería Solar! +22% energía y gasto detenido por 6s.', esError: false, tiempo: 3.5 };
+            return;
+        }
+
         // Buscar qué equipo fue tocado
         let equipoTocado = null;
         let aulaTocada = null;
@@ -324,23 +376,49 @@ class ApagaAhorra extends MinijuegoBase {
             return;
         }
 
+        const ecoDatosEnergia = [
+            'El consumo vampiro (artefactos en standby y cargadores sin celular) gasta hasta el 10% del recibo de luz.',
+            'Apagar las luces y aprovechar la luz natural del sol de Ica reduce la huella de carbono escolar.',
+            'Desconectar computadoras al terminar la clase previene el sobrecalentamiento y alarga su vida útil.',
+            'En Perú, la energía eléctrica proviene de hidroeléctricas y gas natural; ahorrar luz cuida los ríos.',
+            'Un foco LED consume 85% menos energía que un foco incandescente tradicional.'
+        ];
+        const pildoraEnergia = ecoDatosEnergia[Math.floor(Math.random() * ecoDatosEnergia.length)];
+
+        // Verificar racha de apagado rápido
+        const ahora = this.relojTotal;
+        if (ahora - this.ultimoApagado < 2.5) {
+            this.rachaApagados++;
+        } else {
+            this.rachaApagados = 1;
+        }
+        this.ultimoApagado = ahora;
+
         // Caso 2: Es un CARGADOR enchufado sin celular
         if (equipoTocado.tipo === 'CARGADOR') {
             equipoTocado.encendido = false;
             this.apagadosTotales++;
-            this.medidor = Math.min(1.0, this.medidor + 0.035);
+            const bonificacion = this.rachaApagados >= 2 ? 0.06 : 0.035;
+            this.medidor = Math.min(1.0, this.medidor + bonificacion);
 
             this.acierto(14, tx, ty, 'CARGADOR');
             if (this.progresoRetos['APAGADOS'] !== undefined) {
                 this.progresoRetos['APAGADOS']++;
             }
 
+            if (this.rachaApagados >= 2) {
+                this.crearTextoFlotante(`⚡ ¡SÚPER AHORRO x${this.rachaApagados}!`, tx, ty - 22, '#10B981', 1.2);
+                window.audioEco.moneda();
+            }
+
             this.crearChispas(tx, ty + 10, '#38BDF8', 22);
+            this.mensajeToast = { texto: `¡Cargador desenchufado! 💡 ${pildoraEnergia}`, esError: false, tiempo: 3.5 };
             return;
         }
 
         // Caso 3: Es FOCO o APARATO, pero en el aula hay estudiantes en clase
         if (aulaTocada.ocupado > 0) {
+            this.rachaApagados = 0;
             // ¡Error pedagógico!
             const explicacion = `¡En ${aulaTocada.nombre} hay alumnos! Ellos necesitan ${equipoTocado.nombre}. Apaga solo en salones vacíos.`;
             this.registrarError(explicacion, 0.07);
@@ -360,12 +438,19 @@ class ApagaAhorra extends MinijuegoBase {
             this.progresoRetos['APAGADOS']++;
         }
 
-        // Recuperar un pequeño porcentaje de reserva de energía
-        this.medidor = Math.min(1.0, this.medidor + 0.025);
+        // Recuperar reserva de energía con combo
+        const bonificacionReserva = this.rachaApagados >= 2 ? 0.055 : 0.025;
+        this.medidor = Math.min(1.0, this.medidor + bonificacionReserva);
+
+        if (this.rachaApagados >= 2) {
+            this.crearTextoFlotante(`⚡ ¡SÚPER AHORRO x${this.rachaApagados}! +15`, tx, ty - 22, '#10B981', 1.2);
+            window.audioEco.moneda();
+        }
 
         // Chispas de ahorro en el punto de contacto
         const colorChispa = equipoTocado.tipo === 'FOCO' ? '#FACC15' : '#38BDF8';
         this.crearChispas(tx, ty + 10, colorChispa, 20);
+        this.mensajeToast = { texto: `¡${equipoTocado.nombre.toUpperCase()} apagado a tiempo! 💡 ${pildoraEnergia}`, esError: false, tiempo: 3.5 };
     }
 
     puntoEnRect(px, py, r, margen = 0) {
@@ -378,8 +463,8 @@ class ApagaAhorra extends MinijuegoBase {
     }
 
     dibujarEscena(ctx) {
-        // Progreso del anochecer (0 = tarde soleada, 1 = noche cerrada)
-        const factorNoche = Math.min(1, Math.max(0, (this.nivelNumero - 1) / 9));
+        // Progreso del anochecer (0 = tarde soleada, 1 = noche cerrada hasta niv 12)
+        const factorNoche = Math.min(1, Math.max(0, (this.nivelNumero - 1) / 11));
 
         // 1. Cielo exterior de fondo
         this.dibujarCieloExterior(ctx, factorNoche);
@@ -401,6 +486,55 @@ class ApagaAhorra extends MinijuegoBase {
         ctx.moveTo(44, 360);
         ctx.lineTo(956, 360);
         ctx.stroke();
+
+        // 5. Escudo solar activo protector
+        if (this.congelarConsumo > 0) {
+            ctx.save();
+            ctx.fillStyle = 'rgba(254, 240, 138, 0.12)';
+            ctx.fillRect(46, 170, 908, 380);
+            ctx.strokeStyle = 'rgba(245, 158, 11, 0.45)';
+            ctx.lineWidth = 3;
+            ctx.strokeRect(46, 170, 908, 380);
+            ctx.restore();
+        }
+
+        // 6. Eco-Batería Solar flotante
+        if (this.bateriaSolar) {
+            const b = this.bateriaSolar;
+            const bob = Math.sin(b.tiempo * 5) * 5;
+            const parpadea = b.vida < 2 && Math.floor(b.tiempo * 8) % 2 === 0;
+            if (!parpadea) {
+                ctx.save();
+                ctx.translate(b.x, b.y + bob);
+
+                // Halo solar
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.5)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 30, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Círculo solar
+                ctx.fillStyle = '#F59E0B';
+                ctx.strokeStyle = '#2A2340';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Icono
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('☀️', 0, 1);
+
+                ctx.fillStyle = '#2A2340';
+                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.fillText('¡SOLAR!', 0, 32);
+                ctx.restore();
+            }
+        }
     }
 
     dibujarCieloExterior(ctx, factorNoche) {
@@ -831,6 +965,19 @@ class ApagaAhorra extends MinijuegoBase {
         ctx.save();
         const cy = techoY + 48;
         const hover = foco.encendido && this.puntoEnRect(this.ratonX, this.ratonY, foco.zona, 6);
+
+        // Advertencia visual de sobrecalentamiento / gasto prolongado
+        if (foco.encendido && foco.desperdicio > 3.5) {
+            const parpadeo = Math.sin(this.relojTotal * 14) > 0;
+            if (parpadeo) {
+                ctx.save();
+                ctx.fillStyle = '#EF4444';
+                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillText('⚡ ¡Gasto!', cx, cy - 24);
+                ctx.restore();
+            }
+        }
 
         // Cable negro colgante desde el techo
         ctx.strokeStyle = '#0F172A';

@@ -554,23 +554,23 @@ class MinijuegoBase {
         }
 
         if (this.racha >= 2) {
-            let texto = '¡BIEN!';
-            if (this.racha >= 8) texto = '¡LEGENDARIO!';
-            else if (this.racha >= 6) texto = '¡ECO-HÉROE!';
-            else if (this.racha >= 4) texto = '¡IMPARABLE!';
-            else if (this.racha >= 3) texto = '¡GENIAL!';
+            let texto = '¡BUENA ESA!';
+            if (this.racha >= 8) texto = '¡IMPARABLE PLANETARIO! 🔥👑';
+            else if (this.racha >= 6) texto = '¡SÚPER HÉROE! 🚀';
+            else if (this.racha >= 4) texto = '¡ECO-CRACK! 🌟';
+            else if (this.racha >= 3) texto = '¡GENIAL! ⭐';
 
             this.palabraCombo = {
                 texto: `${texto} ×${multiplicador}`,
                 tiempo: 0,
-                duracion: 0.95,
+                duracion: 1.05,
                 x: this.ANCHO / 2,
                 y: 280
             };
             if (this.racha === 3 || this.racha === 5 || this.racha === 7) {
                 window.audioEco.combo();
-                this.crearChispas(this.ANCHO / 2, 280, '#FFD84D', 22);
-                this.hablarMascota(this.racha >= 6 ? '¡Racha asombrosa, eres un maestro!' : '¡Genial combo! ¡No te detengas!');
+                this.crearChispas(this.ANCHO / 2, 280, '#FFD84D', 26);
+                this.hablarMascota(this.racha >= 6 ? '¡Increíble racha, eres un as ecológico!' : '¡Super combo! ¡Vas genial!');
             }
         }
     }
@@ -1419,30 +1419,43 @@ class MinijuegoBase {
     dibujarPalabraCombo(ctx) {
         const p = this.palabraCombo;
         const progreso = p.tiempo / p.duracion;
-        const escala = 1.0 + Math.sin(progreso * Math.PI) * 0.4;
+        const escala = 1.0 + Math.sin(progreso * Math.PI) * 0.45;
         const alfa = Math.max(0, 1.0 - progreso);
-        const yOffset = p.y - progreso * 45;
+        const yOffset = p.y - progreso * 50;
+        const tilt = Math.sin(progreso * Math.PI * 2) * 0.08;
 
         ctx.save();
         ctx.globalAlpha = alfa;
         ctx.translate(p.x, yOffset);
+        ctx.rotate(tilt);
         ctx.scale(escala, escala);
 
-        ctx.font = '900 42px "Segoe UI", system-ui, cursive, sans-serif';
+        ctx.font = '900 44px "Segoe UI", system-ui, cursive, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
 
+        // Sombra cartoon amarilla/dorada de fondo
+        ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
+        ctx.shadowBlur = 18;
+
         // Contorno grueso oscuro
         ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 8;
+        ctx.lineWidth = 9;
         ctx.strokeText(p.texto, 0, 0);
 
-        // Relleno degradado amarillo-naranja
-        const grad = ctx.createLinearGradient(0, -20, 0, 20);
-        grad.addColorStop(0, '#FFF59D');
-        grad.addColorStop(1, '#FF9800');
+        ctx.shadowBlur = 0; // Desactivar sombra para el relleno nítido
+
+        // Relleno degradado amarillo-oro brillante
+        const grad = ctx.createLinearGradient(0, -22, 0, 22);
+        grad.addColorStop(0, '#FFFDE7');
+        grad.addColorStop(0.35, '#FFE082');
+        grad.addColorStop(1, '#FF8F00');
         ctx.fillStyle = grad;
         ctx.fillText(p.texto, 0, 0);
+
+        // Estrellas de adorno tipo caricatura a los lados
+        this.dibujarEstrellaForma(ctx, -190, 0, 12, '#FFEB3B', '#2A2340');
+        this.dibujarEstrellaForma(ctx, 190, 0, 12, '#FFEB3B', '#2A2340');
 
         ctx.restore();
     }
@@ -1778,10 +1791,18 @@ class MinijuegoBase {
         ctx.fill();
 
         ctx.fillStyle = '#FFFFFF';
-        ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif';
+        ctx.font = '900 24px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(this.gano ? '¡MISIÓN CUMPLIDA!' : 'MISIÓN NO COMPLETADA', x + w / 2, y + 42);
+        let tituloVictoria = '¡MISIÓN CUMPLIDA!';
+        if (this.gano) {
+            if (this.estrellasNivel === 3) tituloVictoria = '¡ERES UN AS DEL PLANETA! 🏆';
+            else if (this.estrellasNivel === 2) tituloVictoria = '¡MISIÓN CUMPLIDA, CAMPEÓN! ⭐';
+            else tituloVictoria = '¡BUEN TRABAJO, ECO-HÉROE! 🌱';
+        } else {
+            tituloVictoria = '¡Ánimo! ¡Inténtalo de nuevo! 💪';
+        }
+        ctx.fillText(tituloVictoria, x + w / 2, y + 42);
 
         // Estrellas animadas dibujadas vectorialmente con impacto escalonado
         const yEstrellas = y + 125;

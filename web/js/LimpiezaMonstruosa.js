@@ -64,6 +64,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.tachoFrente = null;
         this.esperaTacho = 0;
         this.entregaHecha = false;
+        this.ralentizadoLodo = 0;
 
         // Entidades activas
         this.monstruos = [];
@@ -92,10 +93,13 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
     pista() {
         if (this.tiempoPoder > 0) return ['¡Poder de estrella!', 'Corres más rápido y los monstruos son atraídos hacia ti.'];
-        if (this.mochila.length >= this.CAPACIDAD_MOCHILA) return ['¡Mochila llena!', 'Lleva cada monstruo al tacho de su material.'];
         if (this.mochila.length === 0) return ['¡Atrapa a los monstruos!', 'Camina hacia ellos para guardarlos en tu mochila (máximo 5).'];
-        if (this.nivelNumero <= 2) return ['Ahora llévalos a su tacho', 'Botellín → plástico · Cajetón → papel · Latox → metal'];
-        return ['Ahora llévalos a su tacho', 'Quédate un momento frente al tacho correspondiente para depositarlos.'];
+        const primero = this.mochila[0];
+        const mat = this.MATERIALES[primero.material] || { titulo: primero.material };
+        if (this.mochila.length === 1) {
+            return ['¡Llévalo a su tacho!', `Entrega ${primero.nombre} en el tacho de ${mat.titulo}.`];
+        }
+        return ['¡Recicla en orden!', `Primero entrega ${primero.nombre} (1º en la mochila) en ${mat.titulo}.`];
     }
 
     reiniciar() {
@@ -114,6 +118,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.tachoFrente = null;
         this.esperaTacho = 0;
         this.entregaHecha = false;
+        this.ralentizadoLodo = 0;
 
         this.monstruos = [];
         this.lodos = [];
@@ -128,8 +133,8 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             this.crearMonstruo(true);
         }
 
-        // Lodos tóxicos según nivel (0 en niv 1, 1 en niv 2-7, 2 en niv 8+)
-        const cantLodos = this.nivelNumero >= 8 ? 2 : (this.nivelNumero >= 2 ? 1 : 0);
+        // Lodos tóxicos según nivel (0 en niv 1, 1 en niv 2-7, 2 en niv 8-10, 3 en niv 11+)
+        const cantLodos = this.nivelNumero >= 11 ? 3 : (this.nivelNumero >= 8 ? 2 : (this.nivelNumero >= 2 ? 1 : 0));
         for (let i = 0; i < cantLodos; i++) {
             this.crearLodo();
         }
@@ -176,7 +181,8 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             else { x = this.MON_MIN_X + Math.random() * (this.MON_MAX_X - this.MON_MIN_X); y = this.MON_MAX_Y; }
         }
 
-        const velBase = 32 + (this.nivelNumero - 1) * 4.5;
+        const esDorado = Math.random() < (this.nivelNumero >= 3 ? 0.22 : 0.14);
+        const velBase = (32 + (this.nivelNumero - 1) * 4.5) * (esDorado ? 1.25 : 1.0);
         this.monstruos.push({
             tipo: tipoElegido,
             x, y,
@@ -186,7 +192,8 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             anim: Math.random() * 6,
             aparicion: 0,
             fraseActiva: '',
-            tiempoFrase: 0
+            tiempoFrase: 0,
+            esDorado: esDorado
         });
     }
 
@@ -296,13 +303,31 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.caminando = len > 0;
         if (!this.caminando) return;
 
-        const vel = (this.tiempoPoder > 0 || this.frenesiActivo) ? 310 : 230;
+        // Revisar si el jugador pisa algún charco de lodo (penalización táctica de velocidad)
+        let enLodo = false;
+        for (const l of this.lodos) {
+            if (Math.hypot(this.jx - l.x, (this.jy - 8) - l.y) < 28) {
+                enLodo = true;
+                if (this.ralentizadoLodo <= 0) {
+                    this.crearChispas(this.jx, this.jy, '#78350F', 5);
+                    this.crearTextoFlotante('💦 Lodo (-30% vel)', this.jx, this.jy - 45, '#92400E', 0.8);
+                }
+                this.ralentizadoLodo = 0.5;
+                break;
+            }
+        }
+        if (!enLodo && this.ralentizadoLodo > 0) {
+            this.ralentizadoLodo = Math.max(0, this.ralentizadoLodo - dt);
+        }
+
+        const multVel = this.ralentizadoLodo > 0 ? 0.70 : 1.0;
+        const vel = (this.tiempoPoder > 0 ? 345 : (this.frenesiActivo ? 310 : 230)) * multVel;
         let nx = Math.max(this.MIN_X, Math.min(this.MAX_X, this.jx + (dx / len) * vel * dt));
         let ny = Math.max(this.MIN_Y, Math.min(this.MAX_Y, this.jy + (dy / len) * vel * dt));
 
-        // Partículas de estela de velocidad en modo frenesí
-        if (this.frenesiActivo && Math.random() < 0.28) {
-            this.crearChispas(this.jx, this.jy - 15, '#F59E0B', 2);
+        // Partículas de estela de velocidad en modo frenesí o superpoder
+        if ((this.frenesiActivo || this.tiempoPoder > 0) && Math.random() < 0.35) {
+            this.crearChispas(this.jx, this.jy - 15, this.tiempoPoder > 0 ? '#38BDF8' : '#F59E0B', 3);
         }
 
         // Colisión con la plataforma de tachos
@@ -334,6 +359,10 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             if (this.tiempoPoder > 0 && Math.hypot(this.jx - m.x, this.jy - m.y) < 220) {
                 m.angulo = Math.atan2(this.jy - m.y, this.jx - m.x);
                 vel *= 1.8;
+            } else if (this.nivelNumero >= 2 && Math.hypot(this.jx - m.x, (this.jy - 25) - m.y) < 80) {
+                // Instinto de evasión del monstruo: se aleja del alumno aumentando el reto
+                m.angulo = Math.atan2(m.y - (this.jy - 25), m.x - this.jx);
+                vel *= 1.35;
             }
 
             let nx = m.x + Math.cos(m.angulo) * vel * dt;
@@ -360,16 +389,27 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             }
 
             // Recoger monstruo si colisiona con el jugador
-            if (m.aparicion >= 1 && Math.hypot(m.x - this.jx, (m.y - 25) - (this.jy - 35)) < 42) {
+            if (m.aparicion >= 1 && Math.hypot(m.x - this.jx, (m.y - 25) - (this.jy - 35)) < 44) {
                 if (this.mochila.length < this.CAPACIDAD_MOCHILA) {
                     this.mochila.push(m.tipo);
+                    const dorado = m.esDorado;
                     this.monstruos.splice(i, 1);
-                    this.crearChispas(m.x, m.y - 30, m.tipo.color, 12);
-                    this.crearTextoFlotante('+' + m.tipo.nombre.toUpperCase(), m.x, m.y - 30, m.tipo.color, 1.1);
-                    window.audioEco.recoger();
+                    this.crearChispas(m.x, m.y - 30, dorado ? '#F59E0B' : m.tipo.color, dorado ? 22 : 12);
+
+                    if (dorado) {
+                        this.puntaje += 25;
+                        this.racha += 2;
+                        this.activarFrenesi(7.0);
+                        this.crearTextoFlotante('★ ¡RESIDUO DORADO! +25 ★', m.x, m.y - 45, '#F59E0B', 1.4);
+                        window.audioEco.estrella();
+                        this.mensajeToast = { texto: '¡Atrapaste un Residuo Dorado! ¡Fiebre Eco-Héroe activada!', esError: false, tiempo: 3.0 };
+                    } else {
+                        this.crearTextoFlotante('+' + m.tipo.nombre.toUpperCase(), m.x, m.y - 30, m.tipo.color, 1.1);
+                        window.audioEco.recoger();
+                    }
 
                     if (this.mochila.length === this.CAPACIDAD_MOCHILA) {
-                        this.mensajeToast = { texto: '¡Mochila llena! Llévalos a sus tachos.', esError: false, tiempo: 2.5 };
+                        this.mensajeToast = { texto: '¡Mochila llena! Llévalos a sus tachos en orden.', esError: false, tiempo: 2.5 };
                     }
                 } else {
                     this.mensajeToast = { texto: '¡Mochila llena (máx. 5)! Vacíala en los tachos.', esError: true, tiempo: 2.0 };
@@ -438,8 +478,8 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         this.vidaEstrella -= dt;
         if (Math.hypot(this.estrellaPos.x - this.jx, this.estrellaPos.y - (this.jy - 30)) < 42) {
-            this.tiempoPoder = 6;
-            this.crearChispas(this.estrellaPos.x, this.estrellaPos.y, '#FFD84D', 24);
+            this.tiempoPoder = 8;
+            this.crearChispas(this.estrellaPos.x, this.estrellaPos.y, '#FFD84D', 28);
             window.audioEco.poder();
 
             if (this.vidas < 3) this.vidas++;
@@ -450,12 +490,14 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                 this.progresoRetos['ESTRELLA']++;
             }
 
-            this.estallidos.push({ x: this.estrellaPos.x, y: this.estrellaPos.y - 30, texto: '+15 ¡PODER!', vida: 1.0 });
-            this.puntaje += 15;
-            this.mensajeToast = { texto: '¡Poder de Estrella! Eres veloz, inmune y atraes monstruos.', esError: false, tiempo: 3.0 };
+            this.estallidos.push({ x: this.estrellaPos.x, y: this.estrellaPos.y - 30, texto: '+20 ¡SÚPER PODER!', vida: 1.0 });
+            this.puntaje += 20;
+            this.crearTextoFlotante('⚡ ¡SUPER BOTAS TURBO + IMÁN!', this.jx, this.jy - 40, '#F59E0B', 1.35);
+            this.hablarMascota('¡Superbotas aladas! ¡Los residuos vienen a ti!');
+            this.mensajeToast = { texto: '¡Superbotas activadas! Velocidad máxima y atracción magnética.', esError: false, tiempo: 3.0 };
 
             this.estrellaPos = null;
-            this.tiempoProximaEstrella = 20;
+            this.tiempoProximaEstrella = 18;
         } else if (this.vidaEstrella <= 0) {
             this.estrellaPos = null;
             this.tiempoProximaEstrella = 15;
@@ -489,44 +531,55 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         let depositados = 0;
         let ultimo = null;
 
-        for (let i = this.mochila.length - 1; i >= 0; i--) {
-            const m = this.mochila[i];
-            if (m.material === t.material.id) {
-                this.mochila.splice(i, 1);
-                depositados++;
-                ultimo = m;
+        // Depósito en orden estricto (FIFO): se debe depositar el primer elemento de la mochila
+        while (this.mochila.length > 0 && this.mochila[0].material === t.material.id) {
+            const m = this.mochila.shift();
+            depositados++;
+            ultimo = m;
 
-                // Retos
-                if (this.progresoRetos[m.id] !== undefined) this.progresoRetos[m.id]++;
-                if (this.progresoRetos[m.material] !== undefined) this.progresoRetos[m.material]++;
+            // Retos
+            if (this.progresoRetos[m.id] !== undefined) this.progresoRetos[m.id]++;
+            if (this.progresoRetos[m.material] !== undefined) this.progresoRetos[m.material]++;
 
-                this.registrarAcierto(null, 1, 10, t.x + t.w / 2, t.y - 15, `¡${ultimo.nombre.toUpperCase()}!`);
-                this.estallidos.push({
-                    x: t.x + t.w / 2 + (depositados * 20 - 15),
-                    y: t.y - 10,
-                    texto: `+${10 * Math.min(5, Math.floor((this.racha - 1) / 2) + 1)}`,
-                    vida: 0.9
-                });
-            }
+            this.registrarAcierto(null, 1, 10, t.x + t.w / 2, t.y - 15, `¡${ultimo.nombre.toUpperCase()}!`);
+            this.estallidos.push({
+                x: t.x + t.w / 2 + (depositados * 20 - 15),
+                y: t.y - 10,
+                texto: `+${10 * Math.min(5, Math.floor((this.racha - 1) / 2) + 1)}`,
+                vida: 0.9
+            });
         }
 
         if (depositados > 0) {
             t.brillo = 0.6;
-            this.crearChispas(t.x + t.w / 2, t.y + 20, t.material.color, 16);
+            this.crearChispas(t.x + t.w / 2, t.y + 20, t.material.color, 18);
+            this.crearChispas(t.x + t.w / 2, t.y - 12, '#10B981', 14); // Confeti ecológico festivo
+
+            const ecoDatosIca = [
+                'En Ica se generan más de 300 toneladas de residuos al día. ¡El 70% puede ser reciclado!',
+                'Una botella PET tarda 450 años en degradarse en nuestro desierto costero. ¡Reciclarla protege el suelo!',
+                'Por cada tonelada de cartón reciclado se salvan 17 árboles y 26,000 litros de agua.',
+                'El aluminio se puede reciclar infinitas veces ahorrando el 95% de energía eléctrica.',
+                'Separar residuos evita que la basura obstruya los canales y acequias de regadío en Ica.'
+            ];
+            const ecoPildora = ecoDatosIca[Math.floor(Math.random() * ecoDatosIca.length)];
+
             this.mensajeToast = {
-                texto: `¡Bien! ${ultimo.nombre} es ${ultimo.desc} y va en ${t.material.titulo}.`,
+                texto: depositados > 1
+                    ? `¡Bien! Reciclaste ${depositados} ${ultimo.nombre}. 💡 ${ecoPildora}`
+                    : `¡Bien! ${ultimo.nombre} va en ${t.material.titulo}. 💡 ${ecoPildora}`,
                 esError: false,
-                tiempo: 2.8
+                tiempo: 3.5
             };
         } else {
-            // Tacho equivocado
+            // Tacho equivocado o fuera de orden
             t.temblor = 0.5;
             const m = this.mochila[0];
-            const matCorrecto = this.MATERIALES[m.material];
-            this.registrarError(
-                `¡Tacho equivocado! ${m.nombre} es ${m.desc}: va en ${matCorrecto.titulo}, no en ${t.material.titulo}.`,
-                0.2
-            );
+            const matCorrecto = this.MATERIALES[m.material] || { titulo: m.material };
+            const explicacion = this.mochila.length > 1
+                ? `¡En orden! Primero debes reciclar ${m.nombre} (${matCorrecto.titulo}), no en ${t.material.titulo}.`
+                : `¡Tacho equivocado! ${m.nombre} es ${m.desc}: va en ${matCorrecto.titulo}, no en ${t.material.titulo}.`;
+            this.registrarError(explicacion, 0.2);
         }
     }
 
@@ -1122,6 +1175,28 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             ctx.translate(Math.sin(t.temblor * 60) * 5, 0);
         }
 
+        // Halo guía sobre el tacho que corresponde al siguiente residuo de la mochila
+        if (this.mochila.length > 0 && this.mochila[0].material === t.material.id) {
+            const pulsoG = 0.5 + 0.5 * Math.sin(this.relojTotal * 6);
+            ctx.save();
+            ctx.strokeStyle = t.material.color;
+            ctx.lineWidth = 2.5 + pulsoG * 1.5;
+            ctx.beginPath();
+            ctx.roundRect(t.x - 4, t.y - 4, t.w + 8, t.h + 8, 16);
+            ctx.stroke();
+
+            // Pequeña flecha flotante indicadora "AQUÍ"
+            const arrowY = t.y - 18 - Math.sin(this.relojTotal * 7) * 4;
+            ctx.fillStyle = t.material.color;
+            ctx.beginPath();
+            ctx.moveTo(t.x + t.w / 2, arrowY + 8);
+            ctx.lineTo(t.x + t.w / 2 - 6, arrowY);
+            ctx.lineTo(t.x + t.w / 2 + 6, arrowY);
+            ctx.closePath();
+            ctx.fill();
+            ctx.restore();
+        }
+
         // 1. Brillo aureolar y partículas estelares al depositar residuos correctamente
         if (t.brillo > 0) {
             const resplandor = ctx.createRadialGradient(t.x + t.w / 2, t.y + t.h / 2, 8, t.x + t.w / 2, t.y + t.h / 2, 85);
@@ -1618,6 +1693,20 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         ctx.save();
         ctx.translate(m.x, m.y);
 
+        // Aura resplandeciente para el monstruo dorado especial
+        if (m.esDorado) {
+            ctx.save();
+            const pulsoDorado = 1 + 0.12 * Math.sin(this.relojTotal * 8);
+            ctx.strokeStyle = '#F59E0B';
+            ctx.lineWidth = 2.8;
+            ctx.beginPath();
+            ctx.arc(0, -32, 28 * pulsoDorado, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(251, 191, 36, 0.22)';
+            ctx.fill();
+            ctx.restore();
+        }
+
         // Sombra de contacto
         ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
         ctx.beginPath();
@@ -2067,11 +2156,12 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                 ctx.setLineDash([]);
             } else {
                 const mat = this.MATERIALES[m.material] || { color: '#64748B', titulo: m.material };
+                const esPrimero = (i === 0);
 
                 // Ranura ocupada con contorno y fondo limpio
                 ctx.fillStyle = hovered ? '#FEF9C3' : '#FFFFFF';
-                ctx.strokeStyle = hovered ? '#EAB308' : '#2A2340';
-                ctx.lineWidth = hovered ? 3 : 2.2;
+                ctx.strokeStyle = hovered ? '#EAB308' : (esPrimero ? '#2563EB' : '#2A2340');
+                ctx.lineWidth = hovered ? 3 : (esPrimero ? 2.8 : 2.2);
                 ctx.beginPath();
                 ctx.roundRect(sx, sy - (hovered ? 2 : 0), slotTam, slotTam, 8);
                 ctx.fill();
@@ -2086,9 +2176,28 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                 const cy = sy + (slotTam - 4) / 2 - (hovered ? 2 : 0);
                 this.dibujarMiniIconoResiduo(ctx, m.id, cx, cy);
 
+                // Insignia "1º" sobre la primera ranura para remarcar el orden
+                if (esPrimero) {
+                    ctx.save();
+                    ctx.fillStyle = '#2563EB';
+                    ctx.strokeStyle = '#FFFFFF';
+                    ctx.lineWidth = 1.2;
+                    ctx.beginPath();
+                    ctx.roundRect(sx - 3, sy - 5, 16, 11, 4);
+                    ctx.fill();
+                    ctx.stroke();
+                    ctx.fillStyle = '#FFFFFF';
+                    ctx.font = 'bold 8px "Segoe UI", system-ui, sans-serif';
+                    ctx.textAlign = 'center';
+                    ctx.textBaseline = 'middle';
+                    ctx.fillText('1º', sx + 5, sy);
+                    ctx.restore();
+                }
+
                 if (hovered) {
+                    const ordenTxt = esPrimero ? '1º (Siguiente a reciclar)' : `${i + 1}º en fila`;
                     tooltipInfo = {
-                        texto: `${m.nombre} → ${mat.titulo}`,
+                        texto: `${ordenTxt}: ${m.nombre} → ${mat.titulo}`,
                         x: cx,
                         y: sy - 10,
                         color: mat.color

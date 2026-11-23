@@ -188,6 +188,30 @@ const JUEGOS = {
                     { clave: 'PAPEL', meta: 8, corto: 'Papel', desc: 'Lleva 8 residuos al tacho de papel' },
                     { clave: 'METAL', meta: 7, corto: 'Metal', desc: 'Lleva 7 residuos al tacho de metal' }
                 ]
+            },
+            {
+                numero: 11,
+                titulo: 'Viento Paracas',
+                tiempo: 130,
+                err2: 2, err3: 0,
+                novedad: '¡Viento fuerte de Paracas! Los monstruos se mueven con rapidez y aparecen más charcos de lodo.',
+                retos: [
+                    { clave: 'PLASTICO', meta: 8, corto: 'Plástico', desc: 'Lleva 8 residuos al tacho de plástico' },
+                    { clave: 'PAPEL', meta: 7, corto: 'Papel', desc: 'Lleva 7 residuos al tacho de papel' },
+                    { clave: 'COMBO', meta: 4, corto: 'Combo 4x', desc: 'Alcanza una racha de combo 4x' }
+                ]
+            },
+            {
+                numero: 12,
+                titulo: 'Desafío Huacachina',
+                tiempo: 160,
+                err2: 2, err3: 0,
+                novedad: '¡Gran Desafío Maestro en el Oasis! Recicla todos los tipos de residuos y alcanza racha maestra.',
+                retos: [
+                    { clave: 'ACIERTOS', meta: 24, corto: 'Reciclados', desc: 'Recicla 24 residuos en total' },
+                    { clave: 'METAL', meta: 8, corto: 'Metal', desc: 'Lleva 8 residuos al tacho de metal' },
+                    { clave: 'COMBO', meta: 5, corto: 'Combo 5x', desc: 'Alcanza una racha de combo 5x' }
+                ]
             }
         ]
     },
@@ -370,6 +394,30 @@ const JUEGOS = {
                     { clave: 'RESPETA', meta: 4, corto: 'Enjuagues', desc: 'Permite concluir a 4 alumnos en enjuague' },
                     { clave: 'COMBO', meta: 5, corto: 'Combo 5x', desc: 'Alcanza una racha de combo 5x' }
                 ]
+            },
+            {
+                numero: 11,
+                titulo: 'Hora punta de recreo',
+                tiempo: 120,
+                err2: 2, err3: 0,
+                novedad: '¡Muchos alumnos en los lavaderos! Fugas de alta presión que exigen doble toque rápido.',
+                retos: [
+                    { clave: 'CERRADOS', meta: 22, corto: 'Grifos', desc: 'Cierra 22 grifos en total' },
+                    { clave: 'RESPETA', meta: 4, corto: 'Enjuagues', desc: 'Permite concluir a 4 alumnos en enjuague' },
+                    { clave: 'COMBO', meta: 5, corto: 'Combo 5x', desc: 'Alcanza combo 5x' }
+                ]
+            },
+            {
+                numero: 12,
+                titulo: 'Guardián del Valle',
+                tiempo: 150,
+                err2: 2, err3: 0,
+                novedad: '¡Desafío Maestro del Acuífero de Ica! Protege cada gota del colegio sin interrupciones.',
+                retos: [
+                    { clave: 'LITROS', meta: 180, corto: 'Litros', desc: 'Ahorra 180 litros de agua potable' },
+                    { clave: 'CERRADOS', meta: 26, corto: 'Grifos', desc: 'Cierra 26 grifos en total' },
+                    { clave: 'COMBO', meta: 6, corto: 'Combo 6x', desc: 'Alcanza un súper combo 6x' }
+                ]
             }
         ]
     },
@@ -545,6 +593,29 @@ const JUEGOS = {
                     { clave: 'APAGADOS', meta: 38, corto: 'Desactivados', desc: 'Apaga o desconecta 38 elementos' },
                     { clave: 'CARGADOR', meta: 6, corto: 'Cargadores', desc: 'Desenchufa 6 cargadores' },
                     { clave: 'FOCO', meta: 14, corto: 'Luces', desc: 'Apaga 14 luces' }
+                ]
+            },
+            {
+                numero: 11,
+                titulo: 'Sobrecarga nocturna',
+                tiempo: 110,
+                err2: 2, err3: 0,
+                novedad: '¡Cargadores vampiro y computadoras olvidadas al anochecer en los laboratorios!',
+                retos: [
+                    { clave: 'CARGADOR', meta: 7, corto: 'Cargadores', desc: 'Desenchufa 7 cargadores vampiro' },
+                    { clave: 'COMPUTADORA', meta: 8, corto: 'Computadoras', desc: 'Apaga 8 computadoras' },
+                    { clave: 'APAGADOS', meta: 34, corto: 'Desactivados', desc: 'Apaga o desconecta 34 elementos' }
+                ]
+            },
+            {
+                numero: 12,
+                titulo: 'Guardián de las Estrellas',
+                tiempo: 120,
+                err2: 2, err3: 0,
+                novedad: '¡Noche estrellada completa sobre Ica! Desconexión total de artefactos y máxima eficiencia.',
+                retos: [
+                    { clave: 'APAGADOS', meta: 42, corto: 'Desactivados', desc: 'Apaga o desconecta 42 elementos en total' },
+                    { clave: 'COMBO', meta: 6, corto: 'Combo 6x', desc: 'Alcanza una racha de combo 6x' }
                 ]
             }
         ]
@@ -723,6 +794,30 @@ const JUEGOS = {
                     { clave: 'FLORES', meta: 14, corto: 'Floración', desc: 'Consigue 14 plantas en flor' },
                     { clave: 'RIEGO', meta: 12, corto: 'Riego', desc: 'Aplica 12 riegos oportunos' }
                 ]
+            },
+            {
+                numero: 11,
+                titulo: 'Vendimia floreciente',
+                tiempo: 140,
+                err2: 2, err3: 0,
+                novedad: '¡Día soleado de cosecha! Las abejas polinizan activamente y el huerto florece a gran velocidad.',
+                retos: [
+                    { clave: 'FLORES', meta: 12, corto: 'Floración', desc: 'Consigue 12 plantas en flor' },
+                    { clave: 'RIEGO', meta: 14, corto: 'Riego', desc: 'Aplica 14 riegos precisos ante tierra seca' },
+                    { clave: 'COMBO', meta: 4, corto: 'Combo 4x', desc: 'Alcanza una racha de combo 4x' }
+                ]
+            },
+            {
+                numero: 12,
+                titulo: 'Bosque de Huarangos',
+                tiempo: 160,
+                err2: 2, err3: 0,
+                novedad: '¡Desafío Maestro Botánico de Ica! Protege el biohuerto escolar y cuida 16 plantas en plena flor.',
+                retos: [
+                    { clave: 'FLORES', meta: 16, corto: 'Floración', desc: 'Consigue 16 plantas en flor' },
+                    { clave: 'BASURA', meta: 8, corto: 'Limpieza', desc: 'Recoge 8 desechos arrastrados por el viento' },
+                    { clave: 'COMBO', meta: 5, corto: 'Combo 5x', desc: 'Alcanza una racha de combo 5x' }
+                ]
             }
         ]
     }
@@ -831,14 +926,14 @@ const CATALOGO_MEDALLAS = [
     { id: 'COMBO', nombre: 'Máxima Precisión', desc: 'Alcanza un combo consecutivo de 5x.', color: '#F2A93B', iconoId: 'fuego' },
     { id: 'PERFECTO', nombre: 'Ronda Impecable', desc: 'Supera un nivel sin cometer ningún error.', color: '#2E9455', iconoId: 'destello' },
     { id: 'SABIO', nombre: 'Conocedor Ambiental', desc: 'Responde correctamente 5 preguntas de desafío.', color: '#3C8DC5', iconoId: 'libro' },
-    { id: 'RECICLADOR', nombre: 'Reciclador Ejemplar', desc: 'Supera los 10 niveles de Limpieza Monstruosa.', color: '#23786A', iconoId: 'reciclaje' },
-    { id: 'GUARDIAN', nombre: 'Protector del Agua', desc: 'Supera los 10 niveles de Guardián del Agua.', color: '#2E80A8', iconoId: 'agua' },
-    { id: 'CAZAVATIOS', nombre: 'Eficiencia Eléctrica', desc: 'Supera los 10 niveles de Apaga y Ahorra.', color: '#DFA855', iconoId: 'energia' },
-    { id: 'MANO_VERDE', nombre: 'Cuidador Botánico', desc: 'Supera los 10 niveles de Sembradores del Verde.', color: '#4E9A45', iconoId: 'planta' },
+    { id: 'RECICLADOR', nombre: 'Reciclador Ejemplar', desc: 'Supera los 12 niveles de Limpieza Monstruosa.', color: '#23786A', iconoId: 'reciclaje' },
+    { id: 'GUARDIAN', nombre: 'Protector del Agua', desc: 'Supera los 12 niveles de Guardián del Agua.', color: '#2E80A8', iconoId: 'agua' },
+    { id: 'CAZAVATIOS', nombre: 'Eficiencia Eléctrica', desc: 'Supera los 12 niveles de Apaga y Ahorra.', color: '#DFA855', iconoId: 'energia' },
+    { id: 'MANO_VERDE', nombre: 'Cuidador Botánico', desc: 'Supera los 12 niveles de Sembradores del Verde.', color: '#4E9A45', iconoId: 'planta' },
     { id: 'CIEN_LITROS', nombre: '100 Litros Preservados', desc: 'Acumula un ahorro hídrico de 100 litros.', color: '#2479A8', iconoId: 'gota' },
     { id: 'CONSTANTE', nombre: 'Constancia Escolar', desc: 'Completa 20 partidas registradas.', color: '#C0453F', iconoId: 'medalla' },
-    { id: 'COLECCIONISTA', nombre: 'Gran Coleccionista', desc: 'Acumula 60 estrellas en tu perfil.', color: '#E0A800', iconoId: 'estrellas' },
-    { id: 'ECO_HEROE', nombre: 'Eco-Líder Regional', desc: 'Supera los 40 niveles de la suite completa.', color: '#FF7043', iconoId: 'corona' }
+    { id: 'COLECCIONISTA', nombre: 'Gran Coleccionista', desc: 'Acumula 75 estrellas en tu perfil.', color: '#E0A800', iconoId: 'estrellas' },
+    { id: 'ECO_HEROE', nombre: 'Eco-Líder Regional', desc: 'Supera los 48 niveles de la suite completa.', color: '#FF7043', iconoId: 'corona' }
 ];
 
 // Accesorios de personalización

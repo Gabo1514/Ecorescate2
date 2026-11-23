@@ -1,11 +1,13 @@
 <!DOCTYPE html>
 <html lang="es">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Operación EcoRescate - Videojuego Educativo Ambiental</title>
-    <link rel="stylesheet" href="css/styles.css?v=2">
+    <link rel="stylesheet" href="css/styles.css?v=7">
 </head>
+
 <body>
 
     <!-- Encabezado Superior -->
@@ -13,7 +15,8 @@
         <div class="logo-grupo" id="btnLogoInicio" title="Ir al menú principal">
             <div class="logo-badge">
                 <svg class="icono-svg" viewBox="0 0 24 24">
-                    <path d="M12 3C7 3 3 8 3 13c0 4.5 3.5 8 8 8 1 0 2-.2 3-.5 3-1 6-4 7-8.5.5-2.5-.5-5-2-6.5-1.5-1.5-4-2.5-7-2.5zm0 16c-3.3 0-6-2.7-6-6 0-3.5 3-7 6-7 3.5 0 6 3.5 6 7 0 3.3-2.7 6-6 6zm1-10c0 1.7-1.3 3-3 3v2c2.8 0 5-2.2 5-5h-2z"/>
+                    <path
+                        d="M12 3C7 3 3 8 3 13c0 4.5 3.5 8 8 8 1 0 2-.2 3-.5 3-1 6-4 7-8.5.5-2.5-.5-5-2-6.5-1.5-1.5-4-2.5-7-2.5zm0 16c-3.3 0-6-2.7-6-6 0-3.5 3-7 6-7 3.5 0 6 3.5 6 7 0 3.3-2.7 6-6 6zm1-10c0 1.7-1.3 3-3 3v2c2.8 0 5-2.2 5-5h-2z" />
                 </svg>
             </div>
             <div class="logo-texto">
@@ -27,7 +30,8 @@
             <div class="pill-perfil" id="btnCambiarPerfil" title="Cambiar estudiante o editar perfil">
                 <div class="avatar-mini" id="avatarIcono">
                     <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                        <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8V21h19.2v-1.8c0-3.2-6.4-4.8-9.6-4.8z"/>
+                        <path
+                            d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8V21h19.2v-1.8c0-3.2-6.4-4.8-9.6-4.8z" />
                     </svg>
                 </div>
                 <div class="perfil-info">
@@ -39,14 +43,15 @@
             <!-- Botón de Cerrar Sesión / Cambiar Alumno -->
             <button class="btn-icono" id="btnCerrarSesion" title="Cambiar de alumno o salir">
                 <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                    <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                    <path
+                        d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
                 </svg>
             </button>
 
             <!-- Acceso al Portal Docente -->
             <button class="btn-acceso-docente" id="btnAccesoDocente" title="Acceso al Portal del Docente">
                 <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                    <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
+                    <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z" />
                 </svg>
                 <span id="textoBotonDocente">Docente</span>
             </button>
@@ -54,9 +59,9 @@
             <!-- EcoMonedas -->
             <div class="indicador-eco monedas" id="contenedorHeaderMonedas" title="EcoMonedas acumuladas">
                 <svg class="icono-svg" viewBox="0 0 24 24" style="color: #D97706;">
-                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5"/>
-                    <circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/>
-                    <path d="M12 8v8M9.5 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                    <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2.5" />
+                    <circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8" />
+                    <path d="M12 8v8M9.5 10.5h5" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
                 </svg>
                 <span id="headerMonedas">0</span>
             </div>
@@ -64,15 +69,17 @@
             <!-- Estrellas Totales -->
             <div class="indicador-eco estrellas" id="contenedorHeaderEstrellas" title="Estrellas obtenidas">
                 <svg class="icono-svg" viewBox="0 0 24 24" style="color: #EAB308;">
-                    <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.7 5.8,21 7,14.1 2,9.3 8.9,8.3" fill="currentColor" stroke="#2A2340" stroke-width="1.5" stroke-linejoin="round"/>
+                    <polygon points="12,2 15.1,8.3 22,9.3 17,14.1 18.2,21 12,17.7 5.8,21 7,14.1 2,9.3 8.9,8.3"
+                        fill="currentColor" stroke="#2A2340" stroke-width="1.5" stroke-linejoin="round" />
                 </svg>
-                <span id="headerEstrellas">0/120</span>
+                <span id="headerEstrellas">0/144</span>
             </div>
 
             <!-- Alternar Sonido -->
             <button class="btn-icono" id="btnSonidoToggle" title="Activar o silenciar sonido">
                 <svg class="icono-svg" id="svgSonidoIcono" viewBox="0 0 24 24">
-                    <path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.5 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z"/>
+                    <path
+                        d="M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.8-1-3.3-2.5-4v8c1.5-.7 2.5-2.2 2.5-4zM14 3.2v2.1c2.9.9 5 3.5 5 6.7s-2.1 5.8-5 6.7v2.1c4-.9 7-4.5 7-8.8s-3-7.9-7-8.8z" />
                 </svg>
             </button>
         </div>
@@ -83,168 +90,302 @@
 
         <!-- 1. PANTALLA MENÚ PRINCIPAL -->
         <section class="pantalla-menu" id="vistaMenu">
-            <div class="banner-bienvenida">
-                <div>
-                    <h2>Misiones de Cuidado Ambiental</h2>
-                    <p>
-                        Aprende a proteger nuestro entorno en Ica: clasifica residuos en la plaza, ahorra agua en los lavaderos, usa eficientemente la energía en las aulas y haz florecer el biohuerto escolar.
-                    </p>
+            <!-- Hero Banner Educativo Amplio -->
+            <div class="banner-hero-educativo">
+                <div class="banner-tag-regional">
+                    <svg class="icono-svg" viewBox="0 0 24 24" style="width: 14px; height: 14px;">
+                        <path d="M12 2C8 6 4 9 4 14c0 4.4 3.6 8 8 8s8-3.6 8-8c0-5-4-8-8-12z" fill="currentColor" />
+                    </svg>
+                    <span>OPERACIÓN ECO-RESCATE · COLEGIO Y COMUNIDAD EN ICA</span>
+                </div>
+
+                <h1 class="banner-saludo-estudiante">
+                    ¡Hola, <span id="nombreAlumnoBanner" class="resaltado-nombre-banner">Estudiante</span>! ¿Qué misión
+                    jugamos hoy?
+                </h1>
+
+                <p class="banner-descripcion-pedagogica">
+                    Supera niveles para ganar estrellas y eco-monedas. ¡Aprende a cuidar el agua, ahorrar luz, proteger
+                    el biohuerto y reciclar en nuestra hermosa ciudad de Ica!
+                </p>
+
+                <!-- Píldoras de Progreso del Juego -->
+                <div class="banner-destacados">
+                    <div class="pildora-destacada">
+                        <span class="pildora-numero">4</span>
+                        <span class="pildora-etiqueta">Juegos Escolares</span>
+                    </div>
+                    <div class="pildora-destacada">
+                        <span class="pildora-numero">48</span>
+                        <span class="pildora-etiqueta">Niveles en Total</span>
+                    </div>
+                    <div class="pildora-destacada">
+                        <span class="pildora-numero">144</span>
+                        <span class="pildora-etiqueta">Estrellas en Juego</span>
+                    </div>
+                    <div class="pildora-destacada">
+                        <span class="pildora-numero">14</span>
+                        <span class="pildora-etiqueta">Medallas de Premio</span>
+                    </div>
                 </div>
             </div>
 
-            <!-- 4 Tarjetas de Minijuegos -->
+            <!-- Cabecera de Sección de Juegos -->
+            <div class="seccion-juegos-cabecera">
+                <div class="seccion-juegos-titulos">
+                    <h2>Misiones Disponibles</h2>
+                    <p>Elige un juego, supera los 12 niveles y colecciona estrellas y monedas para tu salón.</p>
+                </div>
+            </div>
+
+            <!-- 4 Tarjetas de Minijuegos Rediseñadas -->
             <div class="grid-juegos">
                 <!-- 1. Limpieza Monstruosa -->
-                <article class="tarjeta-juego" data-juego="LIMPIEZA" id="tarjetaLimpieza">
-                    <div class="tarjeta-encabezado">
+                <article class="tarjeta-juego tarjeta-juego-limpieza" data-juego="LIMPIEZA" id="tarjetaLimpieza">
+                    <div class="tarjeta-badge-categoria badge-reciclaje">
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
+                        PLAZA Y RECICLAJE
+                    </div>
+                    <div class="tarjeta-encabezado encabezado-limpieza">
                         <div class="tarjeta-icono-caja">
                             <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
-                                <path d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                                <path
+                                    d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                             </svg>
                         </div>
                         <div class="tarjeta-titulos">
                             <h3>Limpieza Monstruosa</h3>
-                            <span>LA PLAZA DE ARMAS</span>
+                            <span>PLAZA DE ARMAS DE ICA</span>
                         </div>
                     </div>
                     <p class="tarjeta-desc">
-                        Recoge los residuos en la plaza y llévalos a su tacho de plástico, papel o metal. Evita el lodo tóxico y mantén limpia la ciudad.
+                        Atrapa los residuos en orden en tu mochila y llévalos a su tacho correcto. ¡Cuidado con pisar el
+                        lodo de la plaza!
                     </p>
                     <div class="tarjeta-progreso">
-                        <div class="progreso-fila">
-                            <span>Progreso:</span>
-                            <span id="progresoTextoLimpieza">0 / 10 niveles</span>
+                        <div class="progreso-chips-fila">
+                            <span class="chip-misiones" id="progresoTextoLimpieza">0 / 12 Misiones</span>
+                            <span class="chip-estrellas" id="progresoEstrellasLimpieza">0 / 36</span>
                         </div>
                         <div class="barra-progreso-bg">
-                            <div class="barra-progreso-fill" id="barraLimpieza" style="width: 0%;"></div>
+                            <div class="barra-progreso-fill fill-limpieza" id="barraLimpieza" style="width: 0%;"></div>
                         </div>
                     </div>
-                    <div class="btn-jugar-tarjeta">INICIAR MISIÓN</div>
+                    <button class="btn-jugar-tarjeta btn-jugar-limpieza" type="button">
+                        <span>¡A JUGAR!</span>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                    </button>
                 </article>
 
                 <!-- 2. Guardián del Agua -->
-                <article class="tarjeta-juego" data-juego="AGUA" id="tarjetaAgua">
-                    <div class="tarjeta-encabezado">
+                <article class="tarjeta-juego tarjeta-juego-agua" data-juego="AGUA" id="tarjetaAgua">
+                    <div class="tarjeta-badge-categoria badge-agua">
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M12 2.7C10.5 4.8 6 11.2 6 15c0 3.3 2.7 6 6 6s6-2.7 6-6c0-3.8-4.5-10.2-6-12.3z" />
+                        </svg>
+                        CUIDADO DEL AGUA
+                    </div>
+                    <div class="tarjeta-encabezado encabezado-agua">
                         <div class="tarjeta-icono-caja">
                             <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
-                                <path d="M12 2.7C10.5 4.8 6 11.2 6 15c0 3.3 2.7 6 6 6s6-2.7 6-6c0-3.8-4.5-10.2-6-12.3zm0 16.3c-2.2 0-4-1.8-4-4 0-2.3 2.7-6.8 4-8.8 1.3 2 4 6.5 4 8.8 0 2.2-1.8 4-4 4z"/>
+                                <path
+                                    d="M12 2.7C10.5 4.8 6 11.2 6 15c0 3.3 2.7 6 6 6s6-2.7 6-6c0-3.8-4.5-10.2-6-12.3zm0 16.3c-2.2 0-4-1.8-4-4 0-2.3 2.7-6.8 4-8.8 1.3 2 4 6.5 4 8.8 0 2.2-1.8 4-4 4z" />
                             </svg>
                         </div>
                         <div class="tarjeta-titulos">
                             <h3>Guardián del Agua</h3>
-                            <span>LAVADEROS ESCOLARES</span>
+                            <span>LAVADEROS DEL COLEGIO</span>
                         </div>
                     </div>
                     <p class="tarjeta-desc">
-                        Cierra caños desatendidos o con fuga y los de alumnos en cepillado. Permite el enjuague de quienes sí necesitan el agua.
+                        No dejes que el agua se escape: cierra los caños que gotean y enseña a tus compañeros a no
+                        malgastar el agua en el colegio.
                     </p>
                     <div class="tarjeta-progreso">
-                        <div class="progreso-fila">
-                            <span>Progreso:</span>
-                            <span id="progresoTextoAgua">0 / 10 niveles</span>
+                        <div class="progreso-chips-fila">
+                            <span class="chip-misiones" id="progresoTextoAgua">0 / 12 Misiones</span>
+                            <span class="chip-estrellas" id="progresoEstrellasAgua">0 / 36</span>
                         </div>
                         <div class="barra-progreso-bg">
-                            <div class="barra-progreso-fill" id="barraAgua" style="width: 0%;"></div>
+                            <div class="barra-progreso-fill fill-agua" id="barraAgua" style="width: 0%;"></div>
                         </div>
                     </div>
-                    <div class="btn-jugar-tarjeta">INICIAR MISIÓN</div>
+                    <button class="btn-jugar-tarjeta btn-jugar-agua" type="button">
+                        <span>¡A JUGAR!</span>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                    </button>
                 </article>
 
                 <!-- 3. Apaga y Ahorra -->
-                <article class="tarjeta-juego" data-juego="ENERGIA" id="tarjetaEnergia">
-                    <div class="tarjeta-encabezado">
+                <article class="tarjeta-juego tarjeta-juego-energia" data-juego="ENERGIA" id="tarjetaEnergia">
+                    <div class="tarjeta-badge-categoria badge-energia">
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path
+                                d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z" />
+                        </svg>
+                        AHORRO DE LUZ
+                    </div>
+                    <div class="tarjeta-encabezado encabezado-energia">
                         <div class="tarjeta-icono-caja">
                             <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
-                                <path d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm2.85 11.1l-.85.6V16h-4v-1.3l-.85-.6C7.8 13.16 7 11.18 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 2.18-.8 4.16-2.15 5.1z"/>
+                                <path
+                                    d="M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7zm2.85 11.1l-.85.6V16h-4v-1.3l-.85-.6C7.8 13.16 7 11.18 7 9c0-2.76 2.24-5 5-5s5 2.24 5 5c0 2.18-.8 4.16-2.15 5.1z" />
                             </svg>
                         </div>
                         <div class="tarjeta-titulos">
                             <h3>Apaga y Ahorra</h3>
-                            <span>AULAS Y PABELLONES</span>
+                            <span>AULAS Y SALONES</span>
                         </div>
                     </div>
                     <p class="tarjeta-desc">
-                        Desconecta luces y pantallas en aulas desocupadas y retira cargadores solos para combatir el consumo fantasma.
+                        Apaga focos y pantallas cuando el salón quede vacío y retira cargadores solos para no gastar
+                        energía de más.
                     </p>
                     <div class="tarjeta-progreso">
-                        <div class="progreso-fila">
-                            <span>Progreso:</span>
-                            <span id="progresoTextoEnergia">0 / 10 niveles</span>
+                        <div class="progreso-chips-fila">
+                            <span class="chip-misiones" id="progresoTextoEnergia">0 / 12 Misiones</span>
+                            <span class="chip-estrellas" id="progresoEstrellasEnergia">0 / 36</span>
                         </div>
                         <div class="barra-progreso-bg">
-                            <div class="barra-progreso-fill" id="barraEnergia" style="width: 0%;"></div>
+                            <div class="barra-progreso-fill fill-energia" id="barraEnergia" style="width: 0%;"></div>
                         </div>
                     </div>
-                    <div class="btn-jugar-tarjeta">INICIAR MISIÓN</div>
+                    <button class="btn-jugar-tarjeta btn-jugar-energia" type="button">
+                        <span>¡A JUGAR!</span>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                    </button>
                 </article>
 
                 <!-- 4. Sembradores del Verde -->
-                <article class="tarjeta-juego" data-juego="VERDE" id="tarjetaVerde">
-                    <div class="tarjeta-encabezado">
+                <article class="tarjeta-juego tarjeta-juego-verde" data-juego="VERDE" id="tarjetaVerde">
+                    <div class="tarjeta-badge-categoria badge-verde">
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M12 2C8 6 4 9 4 14c0 4.4 3.6 8 8 8s8-3.6 8-8c0-5-4-8-8-12z" />
+                        </svg>
+                        BIOHUERTO Y PLANTAS
+                    </div>
+                    <div class="tarjeta-encabezado encabezado-verde">
                         <div class="tarjeta-icono-caja">
                             <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
-                                <path d="M12 2C8 6 4 9 4 14c0 4.4 3.6 8 8 8s8-3.6 8-8c0-5-4-8-8-12zm0 18c-3.3 0-6-2.7-6-6 0-3.5 2.7-6.5 6-9.8 3.3 3.3 6 6.3 6 9.8 0 3.3-2.7 6-6 6zm-1-10c0 1.7-1.3 3-3 3v2c2.8 0 5-2.2 5-5h-2z"/>
+                                <path
+                                    d="M12 2C8 6 4 9 4 14c0 4.4 3.6 8 8 8s8-3.6 8-8c0-5-4-8-8-12zm0 18c-3.3 0-6-2.7-6-6 0-3.5 2.7-6.5 6-9.8 3.3 3.3 6 6.3 6 9.8 0 3.3-2.7 6-6 6zm-1-10c0 1.7-1.3 3-3 3v2c2.8 0 5-2.2 5-5h-2z" />
                             </svg>
                         </div>
                         <div class="tarjeta-titulos">
                             <h3>Sembradores del Verde</h3>
-                            <span>EL BIOHUERTO ESCOLAR</span>
+                            <span>EL HUERTO ESCOLAR</span>
                         </div>
                     </div>
                     <p class="tarjeta-desc">
-                        Siembra semillas, aplica agua únicamente cuando la tierra esté seca y mantén los bancales libres de residuos.
+                        Siembra hortalizas, riega únicamente cuando la tierra esté seca y mantén limpios los bancales de
+                        tu escuela.
                     </p>
                     <div class="tarjeta-progreso">
-                        <div class="progreso-fila">
-                            <span>Progreso:</span>
-                            <span id="progresoTextoVerde">0 / 10 niveles</span>
+                        <div class="progreso-chips-fila">
+                            <span class="chip-misiones" id="progresoTextoVerde">0 / 12 Misiones</span>
+                            <span class="chip-estrellas" id="progresoEstrellasVerde">0 / 36</span>
                         </div>
                         <div class="barra-progreso-bg">
-                            <div class="barra-progreso-fill" id="barraVerde" style="width: 0%;"></div>
+                            <div class="barra-progreso-fill fill-verde" id="barraVerde" style="width: 0%;"></div>
                         </div>
                     </div>
-                    <div class="btn-jugar-tarjeta">INICIAR MISIÓN</div>
+                    <button class="btn-jugar-tarjeta btn-jugar-verde" type="button">
+                        <span>¡A JUGAR!</span>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M8 5v14l11-7z" />
+                        </svg>
+                    </button>
                 </article>
             </div>
 
-            <!-- Accesos directos de la Suite -->
-            <div class="menu-accesos-rapidos">
-                <button class="btn-acceso" id="btnAbrirTienda">
-                    <svg class="icono-svg" viewBox="0 0 24 24">
-                        <path d="M19 6h-2c0-2.8-2.2-5-5-5S7 3.2 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.7 0 3 1.3 3 3H9c0-1.7 1.3-3 3-3zm7 17H5V8h14v12z"/>
-                    </svg>
-                    Tienda de Accesorios
-                </button>
-                <button class="btn-acceso" id="btnAbrirMedallas">
-                    <svg class="icono-svg" viewBox="0 0 24 24">
-                        <circle cx="12" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2"/>
-                        <path d="M8.5 13L6 22l6-3 6 3-2.5-9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
-                    </svg>
-                    14 Medallas
-                </button>
-                <button class="btn-acceso" id="btnAbrirRanking">
-                    <svg class="icono-svg" viewBox="0 0 24 24">
-                        <path d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.8 2.2 5 5 5h.4c.8 1.7 2.3 3 4.1 3.4V19H9v2h6v-2h-3.5v-2.6c1.8-.4 3.3-1.7 4.1-3.4H16c2.8 0 5-2.2 5-5V7c0-1.1-.9-2-2-2zM5 8V7h2v3c-1.1 0-2-.9-2-2zm14 0c0 1.1-.9 2-2 2V7h2v1z"/>
-                    </svg>
-                    Ranking del Salón
-                </button>
-                <button class="btn-acceso" id="btnAbrirImpacto">
-                    <svg class="icono-svg" viewBox="0 0 24 24">
-                        <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2"/>
-                        <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10zM2 12h20" fill="none" stroke="currentColor" stroke-width="2"/>
-                    </svg>
-                    Impacto Social
-                </button>
-            </div>
+            <!-- Premios y Cuadro de Honor -->
+            <section class="hub-actividades-escolares">
+                <div class="hub-cabecera">
+                    <div>
+                        <span class="hub-subtitulo-tag">PREMIOS Y RECONOCIMIENTOS</span>
+                        <h3>Premios y Cuadro de Honor</h3>
+                        <p>Usa tus eco-monedas ganadas, admira tus medallas y descubre quién lidera el salón.</p>
+                    </div>
+                </div>
+
+                <div class="grid-hub-actividades">
+                    <button class="tarjeta-hub-accion" id="btnAbrirTienda" type="button">
+                        <div class="tarjeta-hub-icono icono-tienda">
+                            <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
+                                <path
+                                    d="M19 6h-2c0-2.8-2.2-5-5-5S7 3.2 7 6H5c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h14c1.1 0 2-.9 2-2V8c0-1.1-.9-2-2-2zm-7-3c1.7 0 3 1.3 3 3H9c0-1.7 1.3-3 3-3zm7 17H5V8h14v12z" />
+                            </svg>
+                        </div>
+                        <div class="tarjeta-hub-textos">
+                            <h4>Tienda del Colegio</h4>
+                            <p>Canjea gorras, chalecos y accesorios ecológicos</p>
+                            <span class="tarjeta-hub-enlace">Entrar a la Tienda &rarr;</span>
+                        </div>
+                    </button>
+
+                    <button class="tarjeta-hub-accion" id="btnAbrirMedallas" type="button">
+                        <div class="tarjeta-hub-icono icono-medallas">
+                            <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
+                                <circle cx="12" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="2" />
+                                <path d="M8.5 13L6 22l6-3 6 3-2.5-9" fill="none" stroke="currentColor" stroke-width="2"
+                                    stroke-linejoin="round" />
+                            </svg>
+                        </div>
+                        <div class="tarjeta-hub-textos">
+                            <h4>Mis Medallas</h4>
+                            <p>14 insignias de mérito ambiental por desbloquear</p>
+                            <span class="tarjeta-hub-enlace">Ver Medallero &rarr;</span>
+                        </div>
+                    </button>
+
+                    <button class="tarjeta-hub-accion" id="btnAbrirRanking" type="button">
+                        <div class="tarjeta-hub-icono icono-ranking">
+                            <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
+                                <path
+                                    d="M19 5h-2V3H7v2H5c-1.1 0-2 .9-2 2v1c0 2.8 2.2 5 5 5h.4c.8 1.7 2.3 3 4.1 3.4V19H9v2h6v-2h-3.5v-2.6c1.8-.4 3.3-1.7 4.1-3.4H16c2.8 0 5-2.2 5-5V7c0-1.1-.9-2-2-2zM5 8V7h2v3c-1.1 0-2-.9-2-2zm14 0c0 1.1-.9 2-2 2V7h2v1z" />
+                            </svg>
+                        </div>
+                        <div class="tarjeta-hub-textos">
+                            <h4>Los Mejores del Salón</h4>
+                            <p>Puntajes y estrellas de tus compañeros de aula</p>
+                            <span class="tarjeta-hub-enlace">Ver Ranking &rarr;</span>
+                        </div>
+                    </button>
+
+                    <button class="tarjeta-hub-accion" id="btnAbrirImpacto" type="button">
+                        <div class="tarjeta-hub-icono icono-impacto">
+                            <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
+                                <circle cx="12" cy="12" r="10" fill="none" stroke="currentColor" stroke-width="2" />
+                                <path
+                                    d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10zM2 12h20"
+                                    fill="none" stroke="currentColor" stroke-width="2" />
+                            </svg>
+                        </div>
+                        <div class="tarjeta-hub-textos">
+                            <h4>Nuestra Ayuda a Ica</h4>
+                            <p>Agua, luz y reciclaje que salvamos en Ica</p>
+                            <span class="tarjeta-hub-enlace">Ver Impacto &rarr;</span>
+                        </div>
+                    </button>
+                </div>
+            </section>
         </section>
 
-        <!-- 2. PANTALLA MAPA DE 10 NIVELES -->
+        <!-- 2. PANTALLA MAPA DE 12 NIVELES -->
         <section class="pantalla-mapa" id="vistaMapa" style="display: none;">
             <div class="mapa-cabecera">
                 <div class="mapa-info">
                     <div class="mapa-badge-icono" id="mapaIconoBadge">
                         <svg class="icono-svg icono-svg-lg" viewBox="0 0 24 24">
-                            <path d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/>
+                            <path d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
                         </svg>
                     </div>
                     <div class="mapa-titulos">
@@ -257,7 +398,7 @@
                 </button>
             </div>
 
-            <!-- Rejilla de los 10 Niveles -->
+            <!-- Rejilla de los 12 Niveles -->
             <div class="grid-niveles" id="contenedorBotonesNiveles">
                 <!-- Se generan dinámicamente con JS -->
             </div>
@@ -276,30 +417,45 @@
                 <div class="banner-docente-info">
                     <div class="badge-docente">PORTAL PEDAGÓGICO</div>
                     <h2>Panel de Evaluación y Seguimiento Docente</h2>
-                    <p>Monitoreo de competencias ambientales, logros alcanzados y métricas de impacto escolar en la provincia de Ica.</p>
+                    <p>Monitoreo de competencias ambientales, logros alcanzados y métricas de impacto escolar en la
+                        provincia de Ica.</p>
                 </div>
                 <div class="banner-docente-acciones">
-                    <button class="btn-docente-accion principal" id="btnDescargarReporteDocente" title="Descargar informe pedagógico en Excel con formato profesional, colores y columnas ajustadas">
+                    <button class="btn-docente-accion principal" id="btnDescargarReporteDocente"
+                        title="Descargar informe pedagógico en Excel con formato profesional, colores y columnas ajustadas">
                         <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z"/>
+                            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
                         </svg>
                         Descargar Reporte (Excel)
                     </button>
-                    <button class="btn-docente-accion" id="btnDescargarCSV" title="Descargar archivo plano CSV para SIAGIE o SPSS">
+                    <button class="btn-docente-accion" id="btnDescargarCSV"
+                        title="Descargar archivo plano CSV para SIAGIE o SPSS">
                         <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                            <path d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z"/>
+                            <path
+                                d="M14 2H6c-1.1 0-1.99.9-1.99 2L4 20c0 1.1.89 2 1.99 2H18c1.1 0 2-.9 2-2V8l-6-6zm2 16H8v-2h8v2zm0-4H8v-2h8v2zm-3-5V3.5L18.5 9H13z" />
                         </svg>
                         Exportar CSV
                     </button>
-                    <button class="btn-docente-accion" id="btnProbarModoAlumno" title="Volver al menú de juegos sin cerrar sesión">
+                    <button class="btn-docente-accion" id="btnProbarModoAlumno"
+                        title="Volver al menú de juegos sin cerrar sesión">
                         <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/>
+                            <path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z" />
                         </svg>
                         Ver Juegos
                     </button>
-                    <button class="btn-docente-accion salir" id="btnCerrarSesionDocente" title="Cerrar la sesión de docente">
+                    <button class="btn-docente-accion" id="btnCambiarClaveDocente"
+                        title="Cambiar la contraseña de acceso al panel docente">
                         <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                            <path d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z"/>
+                            <path
+                                d="M12.65 10C11.83 7.67 9.61 6 7 6c-3.31 0-6 2.69-6 6s2.69 6 6 6c2.61 0 4.83-1.67 5.65-4H17v4h4v-4h2v-4H12.65zM7 14c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2z" />
+                        </svg>
+                        Seguridad
+                    </button>
+                    <button class="btn-docente-accion salir" id="btnCerrarSesionDocente"
+                        title="Cerrar la sesión de docente">
+                        <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
+                            <path
+                                d="M17 7l-1.41 1.41L18.17 11H8v2h10.17l-2.58 2.58L17 17l5-5zM4 5h8V3H4c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h8v-2H4V5z" />
                         </svg>
                         Cerrar Sesión
                     </button>
@@ -310,7 +466,10 @@
             <div class="grid-metricas-docente">
                 <div class="tarjeta-metrica-docente">
                     <div class="metrica-icono" style="background: #EFF6FF; color: #2563EB;">
-                        <svg class="icono-svg" viewBox="0 0 24 24"><path d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z"/></svg>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path
+                                d="M16 11c1.66 0 2.99-1.34 2.99-3S17.66 5 16 5c-1.66 0-3 1.34-3 3s1.34 3 3 3zm-8 0c1.66 0 2.99-1.34 2.99-3S9.66 5 8 5C6.34 5 5 6.34 5 8s1.34 3 3 3zm0 2c-2.33 0-7 1.17-7 3.5V19h14v-2.5c0-2.33-4.67-3.5-7-3.5zm8 0c-.29 0-.62.02-.97.05 1.16.84 1.97 1.97 1.97 3.45V19h6v-2.5c0-2.33-4.67-3.5-7-3.5z" />
+                        </svg>
                     </div>
                     <div class="metrica-datos">
                         <span class="metrica-numero" id="docenteNumAlumnos">0</span>
@@ -320,7 +479,9 @@
 
                 <div class="tarjeta-metrica-docente">
                     <div class="metrica-icono" style="background: #E0F2FE; color: #0284C7;">
-                        <svg class="icono-svg" viewBox="0 0 24 24"><path d="M12 2.7C10.5 4.8 6 11.2 6 15c0 3.3 2.7 6 6 6s6-2.7 6-6c0-3.8-4.5-10.2-6-12.3z"/></svg>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M12 2.7C10.5 4.8 6 11.2 6 15c0 3.3 2.7 6 6 6s6-2.7 6-6c0-3.8-4.5-10.2-6-12.3z" />
+                        </svg>
                     </div>
                     <div class="metrica-datos">
                         <span class="metrica-numero" id="docenteTotalAgua">0 L</span>
@@ -330,7 +491,9 @@
 
                 <div class="tarjeta-metrica-docente">
                     <div class="metrica-icono" style="background: #DCFCE7; color: #16A34A;">
-                        <svg class="icono-svg" viewBox="0 0 24 24"><path d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"/></svg>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M7 19c0 1.1.9 2 2 2h6c1.1 0 2-.9 2-2V7H7v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z" />
+                        </svg>
                     </div>
                     <div class="metrica-datos">
                         <span class="metrica-numero" id="docenteTotalResiduos">0 kg</span>
@@ -340,7 +503,9 @@
 
                 <div class="tarjeta-metrica-docente">
                     <div class="metrica-icono" style="background: #FEF3C7; color: #D97706;">
-                        <svg class="icono-svg" viewBox="0 0 24 24"><path d="M12 2C8 6 4 9 4 14c0 4.4 3.6 8 8 8s8-3.6 8-8c0-5-4-8-8-12zm-1 9V7h2v4h-2z"/></svg>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M12 2C8 6 4 9 4 14c0 4.4 3.6 8 8 8s8-3.6 8-8c0-5-4-8-8-12zm-1 9V7h2v4h-2z" />
+                        </svg>
                     </div>
                     <div class="metrica-datos">
                         <span class="metrica-numero" id="docenteTotalEnergiaBio">0</span>
@@ -350,7 +515,9 @@
 
                 <div class="tarjeta-metrica-docente">
                     <div class="metrica-icono" style="background: #F3E8FF; color: #7C4DFF;">
-                        <svg class="icono-svg" viewBox="0 0 24 24"><path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18l-7-3.82v4L12 21l7-3.82v-4l-7 3.82z"/></svg>
+                        <svg class="icono-svg" viewBox="0 0 24 24">
+                            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3zm0 14.18l-7-3.82v4L12 21l7-3.82v-4l-7 3.82z" />
+                        </svg>
                     </div>
                     <div class="metrica-datos">
                         <span class="metrica-numero" id="docentePromedioNotas">0 / 20</span>
@@ -363,7 +530,8 @@
             <div class="barra-filtros-docente">
                 <div class="filtro-item buscador" style="flex: 1;">
                     <label for="buscarAlumnoDocente">Buscar Alumno por Nombre o DNI:</label>
-                    <input type="text" id="buscarAlumnoDocente" class="input-eco" placeholder="Ej: 74839201 o Mateo Quispe" autocomplete="off">
+                    <input type="text" id="buscarAlumnoDocente" class="input-eco"
+                        placeholder="Ej: 74839201 o Mateo Quispe" autocomplete="off">
                 </div>
                 <div class="filtro-item" style="width: 170px;">
                     <label for="filtroDocenteGrado">Grado:</label>
@@ -392,9 +560,16 @@
 
             <!-- Tabla de Seguimiento de Alumnos -->
             <div class="contenedor-tabla-docente">
-                <div style="background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #166534;">
-                    <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px; color: #16A34A; flex-shrink: 0;"><path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"/></svg>
-                    <span><strong>Modo de Calificación Docente Activo:</strong> Puedes escribir y modificar la nota de 1 a 20 directamente en la columna de cada alumno. Los cambios se guardan de inmediato para el informe oficial.</span>
+                <div
+                    style="background: #F0FDF4; border: 1.5px solid #86EFAC; border-radius: 12px; padding: 10px 14px; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; font-size: 12.5px; font-weight: 700; color: #166534;">
+                    <svg class="icono-svg" viewBox="0 0 24 24"
+                        style="width: 18px; height: 18px; color: #16A34A; flex-shrink: 0;">
+                        <path
+                            d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04c.39-.39.39-1.02 0-1.41l-2.34-2.34c-.39-.39-1.02-.39-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z" />
+                    </svg>
+                    <span><strong>Modo de Calificación Docente Activo:</strong> Puedes escribir y modificar la nota de 1
+                        a 20 directamente en la columna de cada alumno. Los cambios se guardan de inmediato para el
+                        informe oficial.</span>
                 </div>
                 <table class="tabla-docente" id="tablaDocenteAlumnos">
                     <thead>
@@ -407,7 +582,8 @@
                             <th title="Niveles y Estrellas en Energía">Energía</th>
                             <th title="Niveles y Estrellas en Biohuerto">Biohuerto</th>
                             <th>Estrellas</th>
-                            <th title="El docente puede escribir o modificar la nota de 1 a 20 directamente" style="background: #EDE9FE; color: #5B21B6;">Calificar (1-20) ✎</th>
+                            <th title="El docente puede escribir o modificar la nota de 1 a 20 directamente"
+                                style="background: #EDE9FE; color: #5B21B6;">Calificar (1-20)</th>
                             <th>Medallas</th>
                             <th>Avance General</th>
                             <th>Ficha</th>
@@ -422,6 +598,19 @@
 
     </main>
 
+    <!-- Footer Institucional de la Plataforma -->
+    <footer class="footer-institucional">
+        <div class="footer-contenido">
+            <div class="footer-info">
+                <span class="footer-titulo">Operación EcoRescate · Región Ica</span>
+                <p>Plataforma pedagógica de aprendizaje ambiental para estudiantes de Educación Primaria · DRE Ica</p>
+            </div>
+            <div class="footer-creditos">
+                <span>Alineado al Currículo Nacional de la Educación Básica (CNEB) · ODS 6, 12, 13 y 15</span>
+            </div>
+        </div>
+    </footer>
+
     <!-- ==================== MODALES ==================== -->
 
     <!-- Modal 1: Portal de Acceso / Login (Estudiante & Docente) -->
@@ -431,13 +620,14 @@
             <div class="tabs-login">
                 <button type="button" class="tab-login-btn activo" id="tabBtnEstudiante">
                     <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                        <path d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8V21h19.2v-1.8c0-3.2-6.4-4.8-9.6-4.8z"/>
+                        <path
+                            d="M12 12c2.7 0 4.8-2.1 4.8-4.8S14.7 2.4 12 2.4 7.2 4.5 7.2 7.2 9.3 12 12 12zm0 2.4c-3.2 0-9.6 1.6-9.6 4.8V21h19.2v-1.8c0-3.2-6.4-4.8-9.6-4.8z" />
                     </svg>
                     Soy Estudiante
                 </button>
                 <button type="button" class="tab-login-btn" id="tabBtnDocente">
                     <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px;">
-                        <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z"/>
+                        <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82zM12 3L1 9l11 6 9-4.91V17h2V9L12 3z" />
                     </svg>
                     Soy Docente
                 </button>
@@ -447,7 +637,8 @@
             <div id="panelLoginEstudiante" class="panel-login-tab activo">
                 <div class="modal-cuerpo" style="padding: 22px 24px;">
                     <div style="text-align: center; margin-bottom: 14px;">
-                        <h3 style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">¡Bienvenido/a, Eco-Héroe!</h3>
+                        <h3 style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">
+                            ¡Bienvenido/a, Eco-Héroe!</h3>
                         <p style="font-size: 13.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
                             Ingresa tu DNI o código de estudiante para comenzar tu misión ambiental en Ica.
                         </p>
@@ -455,8 +646,9 @@
 
                     <!-- Mensaje dinámico de alumno reconocido -->
                     <div id="alertaAlumnoReconocido" class="alerta-reconocido" style="display: none;">
-                        <svg class="icono-svg" viewBox="0 0 24 24" style="width: 18px; height: 18px; color: #16A34A; flex-shrink: 0;">
-                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z"/>
+                        <svg class="icono-svg" viewBox="0 0 24 24"
+                            style="width: 18px; height: 18px; color: #16A34A; flex-shrink: 0;">
+                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
                         </svg>
                         <span id="textoAlumnoReconocido">¡Hola! Encontramos tu perfil guardado.</span>
                     </div>
@@ -464,13 +656,16 @@
                     <form id="formRegistroEstudiante" style="display: flex; flex-direction: column; gap: 14px;">
                         <div class="campo-form">
                             <label for="inputCodigoEstudiante">DNI del Estudiante (8 cifras):</label>
-                            <input type="text" id="inputCodigoEstudiante" placeholder="Ej: 74839201 (8 números)" maxlength="8" pattern="[0-9]{8}" inputmode="numeric" autocomplete="off" required>
-                            <span style="font-size: 11px; color: #64748B; margin-top: 3px; font-weight: 600;">Ingresa tu DNI de 8 cifras (solo números, máx. 8 dígitos).</span>
+                            <input type="text" id="inputCodigoEstudiante" placeholder="Ej: 74839201 (8 números)"
+                                maxlength="8" pattern="[0-9]{8}" inputmode="numeric" autocomplete="off" required>
+                            <span style="font-size: 11px; color: #64748B; margin-top: 3px; font-weight: 600;">Ingresa tu
+                                DNI de 8 cifras (solo números, máx. 8 dígitos).</span>
                         </div>
 
                         <div class="campo-form">
                             <label for="inputNombre">Nombre y apellido del alumno:</label>
-                            <input type="text" id="inputNombre" placeholder="Ej: Mateo Quispe" required autocomplete="name">
+                            <input type="text" id="inputNombre" placeholder="Ej: Mateo Quispe" required
+                                autocomplete="name">
                         </div>
 
                         <div style="display: flex; gap: 14px;">
@@ -503,8 +698,11 @@
                     </form>
 
                     <!-- Lista de Alumnos Guardados en este Equipo -->
-                    <div id="seccionAlumnosGuardados" style="margin-top: 18px; border-top: 2px dashed #E2E8F0; padding-top: 14px;">
-                        <span style="font-size: 12px; font-weight: 800; color: #64748B; display: block; margin-bottom: 8px;">Alumnos guardados en este equipo:</span>
+                    <div id="seccionAlumnosGuardados"
+                        style="margin-top: 18px; border-top: 2px dashed #E2E8F0; padding-top: 14px;">
+                        <span
+                            style="font-size: 12px; font-weight: 800; color: #64748B; display: block; margin-bottom: 8px;">Alumnos
+                            guardados en este equipo:</span>
                         <div class="lista-chips-alumnos" id="contenedorChipsAlumnos">
                             <!-- Chips generados dinámicamente -->
                         </div>
@@ -515,34 +713,104 @@
             <!-- CONTENIDO TAB 2: DOCENTE -->
             <div id="panelLoginDocente" class="panel-login-tab" style="display: none;">
                 <div class="modal-cuerpo" style="padding: 24px;">
-                    <div style="text-align: center; margin-bottom: 16px;">
-                        <h3 style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">Acceso para Docentes</h3>
-                        <p style="font-size: 13.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
-                            Ingresa al portal pedagógico para monitorear el progreso de tus alumnos y descargar informes en CSV.
-                        </p>
+                    <!-- Vista Normal: Inicio de Sesión Docente -->
+                    <div id="vistaDocenteLogin">
+                        <div style="text-align: center; margin-bottom: 16px;">
+                            <div
+                                style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #EEF2FF; color: #4F46E5; border-radius: 20px; font-size: 11px; font-weight: 800; margin-bottom: 8px;">
+                                <svg class="icono-svg" viewBox="0 0 24 24" style="width: 13px; height: 13px;">
+                                    <path
+                                        d="M18 8h-1V6c0-2.76-2.24-5-5-5S7 3.24 7 6v2H6c-1.1 0-2 .9-2 2v10c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V10c0-1.1-.9-2-2-2zm-6 9c-1.1 0-2-.9-2-2s.9-2 2-2 2 .9 2 2-.9 2-2 2zm3.1-9H8.9V6c0-1.71 1.39-3.1 3.1-3.1 1.71 0 3.1 1.39 3.1 3.1v2z" />
+                                </svg>
+                                ACCESO PROTEGIDO · CIFRADO SHA-256
+                            </div>
+                            <h3
+                                style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">
+                                Acceso para Docentes</h3>
+                            <p style="font-size: 13px; color: #64748B; font-weight: 600; line-height: 1.4;">
+                                Ingresa tus credenciales para acceder al monitoreo pedagógico y calificaciones.
+                            </p>
+                        </div>
+
+                        <form id="formLoginDocente" style="display: flex; flex-direction: column; gap: 14px;">
+                            <div class="campo-form">
+                                <label for="inputUsuarioDocente">Nombre o DNI del Docente:</label>
+                                <input type="text" id="inputUsuarioDocente" placeholder="Ej: Prof. Carlos o DNI"
+                                    maxlength="30" required autocomplete="username">
+                            </div>
+
+                            <div class="campo-form">
+                                <label for="inputClaveDocente">Contraseña institucional:</label>
+                                <input type="password" id="inputClaveDocente" placeholder="Ingresa tu clave de acceso"
+                                    maxlength="30" required autocomplete="current-password">
+                            </div>
+
+                            <div id="errorLoginDocente"
+                                style="display: none; padding: 10px 14px; background: #FEF2F2; border: 2px solid #EF4444; border-radius: 12px; color: #DC2626; font-size: 13px; font-weight: 700; text-align: center;">
+                                Contraseña incorrecta.
+                            </div>
+
+                            <div id="bloqueoLoginDocente"
+                                style="display: none; padding: 10px 14px; background: #FFFBEB; border: 2px solid #F59E0B; border-radius: 12px; color: #B45309; font-size: 13px; font-weight: 700; text-align: center;">
+                                Acceso suspendido por exceso de intentos. Espera <span id="segundosBloqueo">30</span>s.
+                            </div>
+
+                            <button type="submit" id="btnSubmitLoginDocente" class="btn-principal"
+                                style="background: var(--color-morado); color: #FFFFFF; margin-top: 6px;">
+                                Ingresar al Panel Docente
+                            </button>
+                        </form>
                     </div>
 
-                    <form id="formLoginDocente" style="display: flex; flex-direction: column; gap: 14px;">
-                        <div class="campo-form">
-                            <label for="inputUsuarioDocente">Usuario o DNI del Docente (máx. 8 cifras o letras):</label>
-                            <input type="text" id="inputUsuarioDocente" placeholder="Ej: 10293847 o profesor" maxlength="8" required autocomplete="username">
-                            <span style="font-size: 11px; color: #64748B; margin-top: 3px; font-weight: 600;">Máximo 8 cifras o caracteres.</span>
+                    <!-- Vista Primer Ingreso: Configuración Inicial de Seguridad -->
+                    <div id="vistaDocenteSetup" style="display: none;">
+                        <div style="text-align: center; margin-bottom: 16px;">
+                            <div
+                                style="display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; background: #ECFDF5; color: #059669; border-radius: 20px; font-size: 11px; font-weight: 800; margin-bottom: 8px;">
+                                <svg class="icono-svg" viewBox="0 0 24 24" style="width: 13px; height: 13px;">
+                                    <path d="M12 1L3 5v6c0 5.55 3.84 10.74 9 12 5.16-1.26 9-6.45 9-12V5l-9-4z" />
+                                </svg>
+                                CONFIGURACIÓN INICIAL DE SEGURIDAD
+                            </div>
+                            <h3
+                                style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">
+                                Protege el Portal Docente</h3>
+                            <p style="font-size: 12.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
+                                Como primer uso en este equipo, define tu contraseña de docente para proteger la
+                                privacidad de los datos escolares de tus estudiantes.
+                            </p>
                         </div>
 
-                        <div class="campo-form">
-                            <label for="inputClaveDocente">Contraseña institucional:</label>
-                            <input type="password" id="inputClaveDocente" placeholder="Ingresa tu clave de acceso" maxlength="12" required autocomplete="current-password">
-                            <span style="font-size: 11.5px; color: #64748B; margin-top: 3px; font-weight: 600;">Máximo 12 caracteres o letras.</span>
-                        </div>
+                        <form id="formSetupDocente" style="display: flex; flex-direction: column; gap: 14px;">
+                            <div class="campo-form">
+                                <label for="inputSetupUsuario">Nombre del Docente:</label>
+                                <input type="text" id="inputSetupUsuario" placeholder="Ej: Prof. María Huamán"
+                                    maxlength="35" required>
+                            </div>
 
-                        <div id="errorLoginDocente" style="display: none; padding: 10px 14px; background: #FEF2F2; border: 2px solid #EF4444; border-radius: 12px; color: #DC2626; font-size: 13px; font-weight: 700; text-align: center;">
-                            Contraseña incorrecta. Por favor verifica tus credenciales e intenta nuevamente.
-                        </div>
+                            <div class="campo-form">
+                                <label for="inputSetupClave">Crea tu contraseña (mínimo 4 caracteres):</label>
+                                <input type="password" id="inputSetupClave" placeholder="Ingresa tu nueva contraseña"
+                                    minlength="4" maxlength="30" required>
+                            </div>
 
-                        <button type="submit" class="btn-principal" style="background: var(--color-morado); color: #FFFFFF; margin-top: 6px;">
-                            Ingresar al Panel Docente
-                        </button>
-                    </form>
+                            <div class="campo-form">
+                                <label for="inputSetupClaveConf">Confirma tu contraseña:</label>
+                                <input type="password" id="inputSetupClaveConf" placeholder="Repite la contraseña"
+                                    minlength="4" maxlength="30" required>
+                            </div>
+
+                            <div id="errorSetupDocente"
+                                style="display: none; padding: 10px 14px; background: #FEF2F2; border: 2px solid #EF4444; border-radius: 12px; color: #DC2626; font-size: 13px; font-weight: 700; text-align: center;">
+                                Las contraseñas no coinciden.
+                            </div>
+
+                            <button type="submit" class="btn-principal"
+                                style="background: #059669; color: #FFFFFF; margin-top: 6px;">
+                                Guardar Clave y Acceder
+                            </button>
+                        </form>
+                    </div>
                 </div>
             </div>
         </div>
@@ -553,46 +821,57 @@
         <div class="modal-caja" style="max-width: 820px; width: 95%;">
             <div class="modal-cabecera">
                 <h3>Tienda de Personalización</h3>
-                <button class="btn-cerrar-modal" id="btnCerrarTienda">✕</button>
+                <button class="btn-cerrar-modal" id="btnCerrarTienda">&times;</button>
             </div>
             <div class="modal-cuerpo" style="max-height: 84vh; overflow-y: auto; padding: 20px;">
                 <!-- Tarjeta de Presentación del Avatar -->
-                <div style="display: flex; gap: 18px; align-items: center; background: #F8FAFC; border: 2.5px solid var(--color-trazo); border-radius: 18px; padding: 14px 18px; margin-bottom: 16px;">
+                <div
+                    style="display: flex; gap: 18px; align-items: center; background: #F8FAFC; border: 2.5px solid var(--color-trazo); border-radius: 18px; padding: 14px 18px; margin-bottom: 16px;">
                     <div style="text-align: center;">
-                        <canvas id="canvasAvatarTienda" width="120" height="120" style="background: #FFFFFF; border: 2.5px solid var(--color-trazo); border-radius: 16px; box-shadow: 0 4px 0 var(--color-trazo);"></canvas>
-                        <div id="lblAvatarTienda" style="font-size: 11px; font-weight: 800; color: #64748B; margin-top: 5px; transition: color 0.15s ease;">TU ECO-HÉROE</div>
+                        <canvas id="canvasAvatarTienda" width="120" height="120"
+                            style="background: #FFFFFF; border: 2.5px solid var(--color-trazo); border-radius: 16px; box-shadow: 0 4px 0 var(--color-trazo);"></canvas>
+                        <div id="lblAvatarTienda"
+                            style="font-size: 11px; font-weight: 800; color: #64748B; margin-top: 5px; transition: color 0.15s ease;">
+                            TU ECO-HÉROE</div>
                     </div>
                     <div style="flex: 1;">
-                        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+                        <div
+                            style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
                             <span style="font-weight: 800; color: #475569; font-size: 14px;">Tus EcoMonedas:</span>
                             <div class="indicador-eco monedas">
                                 <svg class="icono-svg" viewBox="0 0 24 24" style="color: #D97706;">
-                                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/>
-                                    <path d="M12 7v10M9 10h6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+                                    <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2" />
+                                    <path d="M12 7v10M9 10h6" stroke="currentColor" stroke-width="2"
+                                        stroke-linecap="round" />
                                 </svg>
                                 <span id="tiendaMonedas">0</span>
                             </div>
                         </div>
                         <p style="font-size: 13px; color: #64748B; font-weight: 600; line-height: 1.4;">
-                            Gana EcoMonedas superando niveles y respondiendo los Desafíos del Saber para equipar accesorios y cambiar el color de tu polo escolar.
+                            Gana EcoMonedas superando niveles y respondiendo los Desafíos del Saber para equipar
+                            accesorios y cambiar el color de tu polo escolar.
                         </p>
                     </div>
                 </div>
 
                 <!-- Pestañas de la Tienda -->
                 <div style="display: flex; gap: 10px; margin-bottom: 14px;">
-                    <button id="btnTabAccesorios" class="btn-principal" style="padding: 8px 16px; font-size: 13px; background: #7C4DFF; color: white;">
+                    <button id="btnTabAccesorios" class="btn-principal"
+                        style="padding: 8px 16px; font-size: 13px; background: #7C4DFF; color: white;">
                         Accesorios (8)
                     </button>
-                    <button id="btnTabPolos" class="btn-principal" style="padding: 8px 16px; font-size: 13px; background: #F1F5F9; color: var(--color-trazo);">
+                    <button id="btnTabPolos" class="btn-principal"
+                        style="padding: 8px 16px; font-size: 13px; background: #F1F5F9; color: var(--color-trazo);">
                         Colores de Polo (6)
                     </button>
                 </div>
 
-                <div id="tiendaContenedorAccesorios" style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
+                <div id="tiendaContenedorAccesorios"
+                    style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px;">
                     <!-- Se llena dinámicamente con catálogo de accesorios -->
                 </div>
-                <div id="tiendaContenedorPolos" style="display: none; grid-template-columns: repeat(3, 1fr); gap: 12px;">
+                <div id="tiendaContenedorPolos"
+                    style="display: none; grid-template-columns: repeat(3, 1fr); gap: 12px;">
                     <!-- Se llena dinámicamente con los 6 colores de polo -->
                 </div>
             </div>
@@ -604,13 +883,15 @@
         <div class="modal-caja" style="max-width: 740px;">
             <div class="modal-cabecera">
                 <h3>Medallas de Logro Ambiental (14)</h3>
-                <button class="btn-cerrar-modal" id="btnCerrarMedallas">✕</button>
+                <button class="btn-cerrar-modal" id="btnCerrarMedallas">&times;</button>
             </div>
             <div class="modal-cuerpo" style="max-height: 500px; overflow-y: auto;">
                 <p style="font-size: 13.5px; color: #64748B; font-weight: 600; margin-bottom: 14px;">
-                    Supera metas especiales de ahorro, precisión y conocimiento para coleccionar las 14 medallas del cuidado ambiental en Ica:
+                    Supera metas especiales de ahorro, precisión y conocimiento para coleccionar las 14 medallas del
+                    cuidado ambiental en Ica:
                 </p>
-                <div id="medallasContenedorGrid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;">
+                <div id="medallasContenedorGrid"
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 14px;">
                     <!-- Se llena dinámicamente -->
                 </div>
             </div>
@@ -622,14 +903,16 @@
         <div class="modal-caja" style="max-width: 720px;">
             <div class="modal-cabecera">
                 <h3>Cuadro de Desempeño Escolar</h3>
-                <button class="btn-cerrar-modal" id="btnCerrarRanking">✕</button>
+                <button class="btn-cerrar-modal" id="btnCerrarRanking">&times;</button>
             </div>
             <div class="modal-cuerpo">
                 <!-- Filtros de Aula -->
                 <div style="display: flex; gap: 12px; align-items: center; margin-bottom: 14px; flex-wrap: wrap;">
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <label for="filtroRankingGrado" style="font-size: 13px; font-weight: 800; color: #475569;">Grado:</label>
-                        <select id="filtroRankingGrado" class="input-eco" style="padding: 6px 10px; width: auto; font-size: 13px;">
+                        <label for="filtroRankingGrado"
+                            style="font-size: 13px; font-weight: 800; color: #475569;">Grado:</label>
+                        <select id="filtroRankingGrado" class="input-eco"
+                            style="padding: 6px 10px; width: auto; font-size: 13px;">
                             <option value="">Todos los grados</option>
                             <option value="1">1.° Primaria</option>
                             <option value="2">2.° Primaria</option>
@@ -640,8 +923,10 @@
                         </select>
                     </div>
                     <div style="display: flex; align-items: center; gap: 6px;">
-                        <label for="filtroRankingSeccion" style="font-size: 13px; font-weight: 800; color: #475569;">Sección:</label>
-                        <select id="filtroRankingSeccion" class="input-eco" style="padding: 6px 10px; width: auto; font-size: 13px;">
+                        <label for="filtroRankingSeccion"
+                            style="font-size: 13px; font-weight: 800; color: #475569;">Sección:</label>
+                        <select id="filtroRankingSeccion" class="input-eco"
+                            style="padding: 6px 10px; width: auto; font-size: 13px;">
                             <option value="">Todas las secciones</option>
                             <option value="A" selected>Sección "A"</option>
                             <option value="B">Sección "B"</option>
@@ -650,7 +935,7 @@
                         </select>
                     </div>
                     <span style="font-size: 12px; color: #64748B; font-weight: 600; margin-left: auto;">
-                        Criterio: ★ Estrellas y Puntaje
+                        Criterio: Estrellas y Puntaje
                     </span>
                 </div>
                 <div id="rankingContenedorTabla" style="max-height: 380px; overflow-y: auto;">
@@ -665,17 +950,21 @@
         <div class="modal-caja" style="max-width: 680px;">
             <div class="modal-cabecera">
                 <h3>Impacto Ambiental Tangible</h3>
-                <button class="btn-cerrar-modal" id="btnCerrarImpacto">✕</button>
+                <button class="btn-cerrar-modal" id="btnCerrarImpacto">&times;</button>
             </div>
             <div class="modal-cuerpo" style="max-height: 500px; overflow-y: auto;">
                 <p style="font-size: 14px; color: #475569; font-weight: 600; line-height: 1.45; margin-bottom: 12px;">
                     Conversión acumulada de tus partidas a unidades tangibles de conservación en la provincia de Ica:
                 </p>
-                <div id="impactoContenedorCards" style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">
+                <div id="impactoContenedorCards"
+                    style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 14px;">
                     <!-- Se llena dinámicamente -->
                 </div>
-                <div style="margin-top: 16px; background: #F1F5F9; border: 2px dashed #94A3B8; border-radius: 14px; padding: 12px 16px; font-size: 12.5px; color: #475569; line-height: 1.4;">
-                    <strong>¿Por qué importa en Ica?</strong> Nuestra región afronta un estrés hídrico desértico elevado y alta radiación solar. Ahorrar agua, desconectar consumos fantasma y cultivar biohuertos genera un impacto escolar directo y medible.
+                <div
+                    style="margin-top: 16px; background: #F1F5F9; border: 2px dashed #94A3B8; border-radius: 14px; padding: 12px 16px; font-size: 12.5px; color: #475569; line-height: 1.4;">
+                    <strong>¿Por qué importa en Ica?</strong> Nuestra región afronta un estrés hídrico desértico elevado
+                    y alta radiación solar. Ahorrar agua, desconectar consumos fantasma y cultivar biohuertos genera un
+                    impacto escolar directo y medible.
                 </div>
             </div>
         </div>
@@ -686,7 +975,7 @@
         <div class="modal-caja" style="max-width: 640px; width: 95%;">
             <div class="modal-cabecera" style="background: var(--color-morado);">
                 <h3 id="fichaAlumnoTitulo">Ficha del Estudiante</h3>
-                <button class="btn-cerrar-modal" id="btnCerrarFichaAlumno">✕</button>
+                <button class="btn-cerrar-modal" id="btnCerrarFichaAlumno">&times;</button>
             </div>
             <div class="modal-cuerpo" id="cuerpoFichaAlumno" style="max-height: 78vh; overflow-y: auto; padding: 20px;">
                 <!-- Se llena dinámicamente -->
@@ -694,15 +983,56 @@
         </div>
     </div>
 
+    <!-- Modal 7: Cambiar Contraseña Docente -->
+    <div class="modal-overlay" id="modalCambiarClaveDocente">
+        <div class="modal-caja" style="max-width: 480px; width: 95%;">
+            <div class="modal-cabecera" style="background: var(--color-morado);">
+                <h3>Actualizar Contraseña Docente</h3>
+                <button class="modal-cerrar" id="btnCerrarModalCambiarClave">&times;</button>
+            </div>
+            <div class="modal-cuerpo" style="padding: 22px;">
+                <form id="formCambiarClaveDocente" style="display: flex; flex-direction: column; gap: 14px;">
+                    <div class="campo-form">
+                        <label for="inputClaveActualDocente">Contraseña Actual:</label>
+                        <input type="password" id="inputClaveActualDocente" placeholder="Ingresa tu clave actual"
+                            required autocomplete="current-password">
+                    </div>
+                    <div class="campo-form">
+                        <label for="inputClaveNuevaDocente">Nueva Contraseña (mínimo 4 caracteres):</label>
+                        <input type="password" id="inputClaveNuevaDocente" placeholder="Nueva contraseña" minlength="4"
+                            required autocomplete="new-password">
+                    </div>
+                    <div class="campo-form">
+                        <label for="inputClaveNuevaDocenteConf">Confirmar Nueva Contraseña:</label>
+                        <input type="password" id="inputClaveNuevaDocenteConf" placeholder="Repite la nueva contraseña"
+                            minlength="4" required autocomplete="new-password">
+                    </div>
+                    <div id="errorCambiarClaveDocente"
+                        style="display: none; padding: 10px 14px; background: #FEF2F2; border: 2px solid #EF4444; border-radius: 12px; color: #DC2626; font-size: 13px; font-weight: 700; text-align: center;">
+                    </div>
+                    <div id="exitoCambiarClaveDocente"
+                        style="display: none; padding: 10px 14px; background: #ECFDF5; border: 2px solid #10B981; border-radius: 12px; color: #065F46; font-size: 13px; font-weight: 700; text-align: center;">
+                        ¡Contraseña actualizada exitosamente!
+                    </div>
+                    <button type="submit" class="btn-principal"
+                        style="background: var(--color-morado); color: #FFFFFF; margin-top: 6px;">
+                        Actualizar Contraseña
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts del juego (orden de dependencias) con cache busting -->
-    <script src="js/audio.js?v=3"></script>
-    <script src="js/catalogoNiveles.js?v=3"></script>
-    <script src="js/storage.js?v=3"></script>
-    <script src="js/MinijuegoBase.js?v=3"></script>
-    <script src="js/LimpiezaMonstruosa.js?v=3"></script>
-    <script src="js/GuardianAgua.js?v=3"></script>
-    <script src="js/ApagaAhorra.js?v=3"></script>
-    <script src="js/SembradoresVerde.js?v=3"></script>
-    <script src="js/main.js?v=3"></script>
+    <script src="js/audio.js?v=5"></script>
+    <script src="js/catalogoNiveles.js?v=5"></script>
+    <script src="js/storage.js?v=9"></script>
+    <script src="js/MinijuegoBase.js?v=5"></script>
+    <script src="js/LimpiezaMonstruosa.js?v=5"></script>
+    <script src="js/GuardianAgua.js?v=5"></script>
+    <script src="js/ApagaAhorra.js?v=5"></script>
+    <script src="js/SembradoresVerde.js?v=5"></script>
+    <script src="js/main.js?v=8"></script>
 </body>
+
 </html>

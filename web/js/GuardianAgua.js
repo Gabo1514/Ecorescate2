@@ -39,6 +39,8 @@ class GuardianAgua extends MinijuegoBase {
             zona: { x: cx - 85, y: 320, w: 170, h: 240 },
             abierto: false,
             goteo: false,
+            fugaPresion: false,
+            toquesRestantes: 1,
             avisado: false,
             interrumpido: false,
             actividad: 'NADA', // 'NADA', 'CEPILLA', 'ENJABONA', 'ENJUAGA'
@@ -95,6 +97,8 @@ class GuardianAgua extends MinijuegoBase {
         this.vioEnjabona = false;
         this.vioGoteo = false;
         this.vioEnjuaga = false;
+        this.llaveMaestra = null;
+        this.tiempoProximaLlave = 16;
     }
 
     nuevoEvento() {
@@ -121,6 +125,8 @@ class GuardianAgua extends MinijuegoBase {
 
         l.abierto = true;
         l.goteo = false;
+        l.fugaPresion = (this.nivelNumero >= 3 && Math.random() < 0.28 && evento === 'abandonado');
+        l.toquesRestantes = l.fugaPresion ? 2 : 1;
         l.tiempoAbierto = 0;
         l.avisado = false;
         l.interrumpido = false;
@@ -179,8 +185,31 @@ class GuardianAgua extends MinijuegoBase {
             if (this.nivelNumero >= 6 && Math.random() < 0.45) {
                 this.nuevoEvento(); // Hora punta: dos caños activos
             }
-            const intervalo = Math.max(1.3, 3.4 - (this.nivelNumero - 1) * 0.22);
+            if (this.nivelNumero >= 11 && Math.random() < 0.35) {
+                this.nuevoEvento(); // Desafío maestro: ritmo ultra dinámico
+            }
+            const intervalo = Math.max(1.1, 3.4 - (this.nivelNumero - 1) * 0.22);
             this.proximoEvento = intervalo * (0.85 + Math.random() * 0.3);
+        }
+
+        // Aparición y ciclo de la Llave Maestra Dorada
+        if (!this.llaveMaestra) {
+            this.tiempoProximaLlave -= dt;
+            if (this.tiempoProximaLlave <= 0) {
+                this.llaveMaestra = {
+                    x: 230 + Math.random() * 420,
+                    y: 195,
+                    vida: 8.5,
+                    tiempo: 0
+                };
+            }
+        } else {
+            this.llaveMaestra.vida -= dt;
+            this.llaveMaestra.tiempo += dt;
+            if (this.llaveMaestra.vida <= 0) {
+                this.llaveMaestra = null;
+                this.tiempoProximaLlave = 20;
+            }
         }
 
         const ritmo = 0.9 + (this.nivelNumero - 1) * 0.08;
@@ -292,6 +321,34 @@ class GuardianAgua extends MinijuegoBase {
     }
 
     alPresionar(x, y) {
+        // Revisar si tocó la Llave Maestra Dorada
+        if (this.llaveMaestra && Math.hypot(x - this.llaveMaestra.x, y - this.llaveMaestra.y) < 38) {
+            const lx = this.llaveMaestra.x;
+            const ly = this.llaveMaestra.y;
+            this.llaveMaestra = null;
+            this.tiempoProximaLlave = 22;
+
+            for (const lav of this.lavaderos) {
+                if (lav.abierto && lav.actividad !== 'ENJUAGA') {
+                    lav.abierto = false;
+                    lav.goteo = false;
+                    lav.fugaPresion = false;
+                    lav.toquesRestantes = 1;
+                    lav.giroManija = 1;
+                    this.crearChispas(lav.cx, 370, '#38BDF8', 12);
+                }
+            }
+            this.medidor = Math.min(1.0, this.medidor + 0.18);
+            this.puntaje += 35;
+            this.racha += 2;
+            this.crearChispas(lx, ly, '#F59E0B', 30);
+            this.crearTextoFlotante('🔧 ¡SUPER LLAVE MAESTRA! +35', lx, ly - 20, '#F59E0B', 1.4);
+            window.audioEco.poder();
+            this.hablarMascota('¡Súper Llave Maestra! ¡Todos los caños reparados!');
+            this.mensajeToast = { texto: '¡Llave Maestra dorada! Fugas selladas y tanque recuperado.', esError: false, tiempo: 3.0 };
+            return;
+        }
+
         const l = this.lavaderoEn(x, y);
         if (!l) return;
 
@@ -307,33 +364,55 @@ class GuardianAgua extends MinijuegoBase {
             return;
         }
 
+        // Si es una fuga a alta presión, exige dos toques rápidos para sellar
+        if (l.fugaPresion && l.toquesRestantes > 1) {
+            l.toquesRestantes--;
+            l.giroManija = 0.6;
+            this.crearChispas(l.cx, 370, '#38BDF8', 14);
+            this.crearTextoFlotante('¡OTRO TOQUE PARA SELLAR!', l.cx, 330, '#F59E0B', 1.0);
+            window.audioEco.clic();
+            return;
+        }
+
         // Acierto al cerrar caño que desperdicia
         const situacion = l.actividad === 'CEPILLA' ? 'CEPILLA' :
             (l.actividad === 'ENJABONA' ? 'ENJABONA' : (l.goteo ? 'GOTEO' : 'ABANDONADO'));
 
+        const litrosExtra = l.fugaPresion ? 12 : 6;
         if (this.progresoRetos[situacion] !== undefined) this.progresoRetos[situacion]++;
         if (this.progresoRetos['CERRADOS'] !== undefined) this.progresoRetos['CERRADOS']++;
-        if (this.progresoRetos['LITROS'] !== undefined) this.progresoRetos['LITROS'] += 6;
+        if (this.progresoRetos['LITROS'] !== undefined) this.progresoRetos['LITROS'] += litrosExtra;
 
         l.abierto = false;
         l.goteo = false;
+        l.fugaPresion = false;
+        l.toquesRestantes = 1;
         l.giroManija = 1;
-        this.medidor = Math.min(1.0, this.medidor + 0.04);
-        this.litrosAhorrados += 6;
+        this.medidor = Math.min(1.0, this.medidor + (l.fugaPresion ? 0.08 : 0.05));
+        this.litrosAhorrados += litrosExtra;
+
+        const ecoDatosAgua = [
+            'En Ica, el acuífero subterráneo desciende hasta 1 metro al año por sobreexplotación.',
+            'Cerrar el caño al cepillarse ahorra 10 litros de agua por minuto.',
+            'Un caño que gotea pierde más de 30 litros al día: ¡lo que bebe un aula entera!',
+            'En las escuelas de Ica, reparar fugas permite tener agua continua en los servicios higiénicos.',
+            'El agua del Río Ica solo llega en época de lluvias (verano); el resto del año dependemos de pozos.'
+        ];
+        const pildoraAgua = ecoDatosAgua[Math.floor(Math.random() * ecoDatosAgua.length)];
 
         this.registrarAcierto(null, 1, 10, l.cx, 340, '¡AGUA SALVADA!');
-        this.crearChispas(l.cx, 370, '#56CCF2', 16);
+        this.crearChispas(l.cx, 370, '#56CCF2', 20);
 
         if (l.actividad === 'CEPILLA') {
-            l.gracias = 1.2;
-            this.mensajeToast = { texto: '¡Excelente! Cerraste el caño mientras se cepillaba los dientes (+6 L).', esError: false, tiempo: 2.5 };
+            l.gracias = 1.3;
+            this.mensajeToast = { texto: `¡Excelente! Cerraste el caño mientras se cepillaba (+${litrosExtra} L). 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         } else if (l.actividad === 'ENJABONA') {
-            l.gracias = 1.2;
-            this.mensajeToast = { texto: '¡Muy bien! Mientras se enjabona no necesita agua corriendo (+6 L).', esError: false, tiempo: 2.5 };
+            l.gracias = 1.3;
+            this.mensajeToast = { texto: `¡Muy bien! Mientras se enjabona no necesita agua corriendo (+${litrosExtra} L). 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         } else if (situacion === 'GOTEO') {
-            this.mensajeToast = { texto: '¡Goteo detenido! Evitaste que se pierdan hasta 30 litros al día.', esError: false, tiempo: 2.5 };
+            this.mensajeToast = { texto: `¡Goteo detenido! Evitaste que se pierdan hasta 30 litros al día. 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         } else {
-            this.mensajeToast = { texto: '¡Caño cerrado! Salvaste 6 litros de agua que se iban por el desagüe.', esError: false, tiempo: 2.5 };
+            this.mensajeToast = { texto: `¡Caño cerrado! Salvaste ${litrosExtra} litros de agua potable. 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         }
     }
 
@@ -437,6 +516,43 @@ class GuardianAgua extends MinijuegoBase {
 
         // 10. Niños lavándose las manos en los lavaderos
         this.lavaderos.forEach(l => this.dibujarNino(ctx, l));
+
+        // 11. Llave Maestra Dorada flotante coleccionable
+        if (this.llaveMaestra) {
+            const ll = this.llaveMaestra;
+            const bob = Math.sin(ll.tiempo * 5) * 6;
+            const parpadea = ll.vida < 2 && Math.floor(ll.tiempo * 8) % 2 === 0;
+            if (!parpadea) {
+                ctx.save();
+                ctx.translate(ll.x, ll.y + bob);
+                // Halo dorado
+                ctx.fillStyle = 'rgba(254, 240, 138, 0.45)';
+                ctx.beginPath();
+                ctx.arc(0, 0, 32, 0, Math.PI * 2);
+                ctx.fill();
+
+                // Círculo de la llave
+                ctx.fillStyle = '#F59E0B';
+                ctx.strokeStyle = '#2A2340';
+                ctx.lineWidth = 3.5;
+                ctx.beginPath();
+                ctx.arc(0, 0, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+
+                // Icono de llave
+                ctx.fillStyle = '#FFFFFF';
+                ctx.font = 'bold 20px "Segoe UI", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText('🔧', 0, 1);
+
+                ctx.fillStyle = '#2A2340';
+                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.fillText('¡TOCA!', 0, 32);
+                ctx.restore();
+            }
+        }
 
         ctx.restore();
     }
@@ -694,6 +810,17 @@ class GuardianAgua extends MinijuegoBase {
     dibujarLavadero(ctx, l) {
         ctx.save();
         const cx = l.cx;
+
+        // Indicador de alerta de mega-fuga a presión
+        if (l.fugaPresion && l.abierto) {
+            ctx.save();
+            ctx.font = 'bold 11px "Segoe UI", sans-serif';
+            ctx.fillStyle = '#EF4444';
+            ctx.textAlign = 'center';
+            const badgeY = 295 + Math.sin(this.relojTotal * 8) * 3;
+            ctx.fillText(l.toquesRestantes === 2 ? '⚠️ ¡MEGA-FUGA! (2 toques)' : '⚠️ ¡1 TOQUE MÁS!', cx, badgeY);
+            ctx.restore();
+        }
 
         // 1. Sombra bajo la poza de porcelana
         ctx.fillStyle = 'rgba(15, 23, 42, 0.28)';
@@ -961,6 +1088,19 @@ class GuardianAgua extends MinijuegoBase {
         ctx.roundRect(bdx - 2, -50 + bdy, 8, 20, 4);
         ctx.fill();
         ctx.stroke();
+
+        // Reacción animada de gratitud con corazoncito al cerrar el caño
+        if (l.gracias > 0) {
+            ctx.save();
+            ctx.font = 'bold 15px "Segoe UI", sans-serif';
+            ctx.textAlign = 'center';
+            const heartY = -92 - Math.sin((1.3 - l.gracias) * 4) * 12;
+            ctx.fillText('❤️', 4, heartY);
+            ctx.font = 'bold 9px "Segoe UI", sans-serif';
+            ctx.fillStyle = '#10B981';
+            ctx.fillText('¡Ahorro!', 4, heartY - 12);
+            ctx.restore();
+        }
 
         // Accesorios de acción: Cepillo, Jabón o Espuma
         const manoX = bdx + 2, manoY = -40 + bdy;
