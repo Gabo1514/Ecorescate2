@@ -2353,3 +2353,11 @@ body {
     .tarjeta-hub-accion { transition: none; }
     .tarjeta-hub-accion:hover, .tarjeta-hub-accion:active { transform: none; }
 }
+
+
+#formCodigoAula[hidden] { display: none; }
+#barraSincronizacion { background: #eef5e9; color: #244b40; font-size: .9rem; }
+#estadoAulaNube:not(:empty) { margin: 8px 0; }
+#salidaCodigoAula:not([hidden]) { display: grid; gap: 5px; margin: 10px 0; max-width: 460px; }
+#gestionAulaNube .filtro-item { min-width: 0; }
+#gestionAulaNube .input-eco { width: 100%; }

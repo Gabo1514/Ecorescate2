@@ -53,7 +53,15 @@ set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"rol":"doc
 where id = '00000000-0000-0000-0000-000000000000';
 ```
 
-Esta integración cambia el acceso. Las partidas, notas y comentarios todavía se consultan desde el navegador donde se guardaron. La base compartida de aulas y partidas requiere una integración adicional. Al actualizar o cerrar la pestaña se debe iniciar sesión otra vez.
+### Aula sincronizada
+
+Ejecuta una vez `supabase/01-aula-ecorescate.sql` en el editor SQL del proyecto Supabase. Desde la versión web, entra como docente. En **Accesos del aula**, registra un alias, grado y sección para cada estudiante. Guarda y entrega a cada estudiante su código individual. El código da acceso a ese perfil desde cualquier dispositivo.
+
+- El alumno entra con **Código de acceso del aula**. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
+- El docente usa **Actualizar partidas del aula** y abre la ficha del alumno. La nota, el comentario y el estado archivado se guardan en Supabase.
+- El cuadro del aula muestra puestos de compañeros sin publicar sus nombres. Los puntajes provienen de las partidas registradas por el juego. La nota docente se guarda por separado.
+- Ante un fallo de red, conserva la pestaña y pulsa **Reintentar guardado**. Si otro equipo cambió el mismo perfil, el juego avisa y protege la revisión ya guardada.
+- El registro por DNI sigue siendo local. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, vuelve a entrar con el mismo código. La sesión docente se restablece al actualizar o cerrar la pestaña.
 
 ## Portal docente local
 

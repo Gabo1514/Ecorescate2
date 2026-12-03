@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Operación EcoRescate - Videojuego Educativo Ambiental</title>
-    <link rel="stylesheet" href="css/styles.css?v=19">
+    <link rel="stylesheet" href="css/styles.css?v=23">
 </head>
 
 <body>
@@ -84,6 +84,10 @@
             </button>
         </div>
     </header>
+    <div id="barraSincronizacion" hidden style="padding: 8px 16px; text-align: center;">
+        <span id="estadoSincronizacion" role="status"></span>
+        <button type="button" class="boton-navegacion" id="btnReintentarNube">Reintentar guardado</button>
+    </div>
 
     <!-- Contenedor Principal de Vistas -->
     <main class="contenedor-app">
@@ -315,6 +319,22 @@
                 </div>
             </div>
 
+            <section class="seccion-docente" id="gestionAulaNube" aria-labelledby="tituloAulaNube" hidden>
+                <h3 id="tituloAulaNube">Accesos del aula</h3>
+                <p>Crea un código individual para cada estudiante. Para la presentación puedes usar un alias y datos ficticios.</p>
+                <form id="formAltaAula" class="barra-filtros-docente">
+                    <div class="filtro-item"><label for="aliasAlumnoNube">Nombre o alias</label><input id="aliasAlumnoNube" class="input-eco" minlength="2" maxlength="50" required></div>
+                    <div class="filtro-item"><label for="gradoAlumnoNube">Grado</label><input id="gradoAlumnoNube" class="input-eco" type="number" min="1" max="6" value="5" required></div>
+                    <div class="filtro-item"><label for="seccionAlumnoNube">Sección</label><select class="input-eco" id="seccionAlumnoNube">
+                        <option>A</option><option>B</option><option>C</option><option>D</option><option value="UNICA">Única</option></select></div>
+                    <button class="boton-navegacion" type="submit">Crear acceso</button>
+                </form>
+                <p id="estadoAulaNube" role="status"></p>
+                <label id="salidaCodigoAula" hidden>Comparte este código solo con su estudiante
+                    <input class="input-eco" id="codigoAulaGenerado" readonly>
+                </label>
+                <button type="button" class="boton-navegacion" id="btnActualizarAula">Actualizar partidas del aula</button>
+            </section>
             <div class="opciones-filtro-docente">
                 <label><input id="filtroDocentePendientes" type="checkbox"> Con partidas y sin nota docente</label>
                 <label class="filtro-archivados"><input id="filtroDocenteArchivados" type="checkbox"> Mostrar perfiles archivados</label>
@@ -426,7 +446,14 @@
                     </div>
 
                     <button type="button" id="btnPracticaRegistro" class="boton-navegacion entrada-practica">Probar sin registrarme</button>
+                    <form id="formCodigoAula" class="evaluacion-docente" hidden>
+                        <label for="codigoAulaEstudiante">Código de acceso del aula</label>
+                        <input class="input-eco" style="width:100%" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false" maxlength="36" required>
+                        <button class="boton-navegacion" type="submit">Entrar al aula</button>
+                        <p id="mensajeCodigoAula" role="status"></p>
+                    </form>
                     <form id="formRegistroEstudiante" style="display: flex; flex-direction: column; gap: 14px;">
+                        <p><strong>Registro en este navegador</strong></p>
                         <div class="campo-form">
                             <label for="inputCodigoEstudiante">DNI del Estudiante (8 cifras):</label>
                             <input type="text" id="inputCodigoEstudiante" placeholder="Ej: 74839201 (8 números)"
@@ -632,7 +659,7 @@
     <script src="js/catalogoNiveles.js?v=19"></script>
     <script src="js/catalogoExpediciones.js?v=18"></script>
     <script src="js/reporteExcel.js?v=16"></script>
-    <script src="js/storage.js?v=21"></script>
+    <script src="js/storage.js?v=23"></script>
     <script src="js/MinijuegoBase.js?v=18"></script>
     <script src="js/LimpiezaMonstruosa.js?v=20"></script>
     <script src="js/GuardianAgua.js?v=16"></script>
@@ -640,7 +667,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=22"></script>
+    <script src="js/main.js?v=23"></script>
 </body>
 
 </html>

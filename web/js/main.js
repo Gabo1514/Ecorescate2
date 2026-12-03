@@ -133,8 +133,9 @@ class AppEcoRescate {
 
         // Botón cerrar sesión / cambiar alumno
         if (this.btnCerrarSesion) {
-            this.btnCerrarSesion.addEventListener('click', () => {
+            this.btnCerrarSesion.addEventListener('click', async () => {
                 window.audioEco.clic();
+                if (!await window.storageEco.salirAlumnoNube()) return;
                 window.storageEco.cerrarSesionEstudiante();
                 if (window.storageEco.esSesionDocente()) this.salirPanelDocente();
                 else this.mostrarMenuPrincipal();
@@ -205,6 +206,21 @@ class AppEcoRescate {
         }
 
         // Formulario de registro/login de estudiante
+        const storage = window.storageEco;
+        const mostrarNube = !storage.usaDocenteLocal();
+        const formAula = document.getElementById('formCodigoAula');
+        formAula.hidden = !mostrarNube;
+        formAula.addEventListener('submit', event => {
+            event.preventDefault();
+            this.ingresarConCodigoAula();
+        });
+        document.getElementById('formAltaAula').addEventListener('submit', event => {
+            event.preventDefault();
+            this.crearAccesoAula();
+        });
+        document.getElementById('btnActualizarAula').addEventListener('click', () => this.actualizarAulaNube());
+        document.getElementById('btnReintentarNube').addEventListener('click', () => storage.sincronizarAlumno());
+
         document.getElementById('formRegistroEstudiante').addEventListener('submit', (e) => {
             e.preventDefault();
             this.guardarRegistroEstudiante();
@@ -453,7 +469,7 @@ class AppEcoRescate {
         this.activarTabLogin(tabInicial);
 
         const activo = window.storageEco.cargarEstudianteActivo();
-        if (activo) {
+        if (activo && !activo.codigoNube) {
             if (this.inputCodigoEstudiante) this.inputCodigoEstudiante.value = activo.dni || activo.codigo || '';
             if (this.inputNombre) this.inputNombre.value = activo.nombre || '';
             if (this.selectGrado) this.selectGrado.value = String(activo.grado || '5');
@@ -498,6 +514,40 @@ class AppEcoRescate {
         this.modalRegistro.classList.add('activo');
     }
 
+    async ingresarConCodigoAula() {
+        const storage = window.storageEco;
+        const campo = document.getElementById('codigoAulaEstudiante');
+        const estado = document.getElementById('mensajeCodigoAula');
+        const boton = document.querySelector('#formCodigoAula button');
+        const codigo = campo.value.trim().toLowerCase();
+        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(codigo)) {
+            estado.textContent = 'Pega el código completo que te dio tu docente.';
+            return;
+        }
+        if (boton.disabled) return;
+        boton.disabled = true;
+        estado.textContent = 'Buscando tu perfil…';
+        try {
+            if (!await storage.salirAlumnoNube()) {
+                estado.textContent = 'Primero resuelve el guardado pendiente de tu partida.';
+                return;
+            }
+            if (storage.esSesionDocente()) await this.salirPanelDocente();
+            await storage.abrirAlumnoNube(codigo);
+            campo.value = '';
+            estado.textContent = '';
+            this.cerrarModal(this.modalRegistro);
+            this.mostrarMenuPrincipal();
+            const mision = this.misionPendienteRegistro;
+            this.misionPendienteRegistro = null;
+            if (mision) this.lanzarNivel(mision, 1);
+        } catch (error) {
+            estado.textContent = error.message;
+        } finally {
+            boton.disabled = false;
+        }
+    }
+
     async guardarRegistroEstudiante() {
         const codigo = this.inputCodigoEstudiante ? this.inputCodigoEstudiante.value.trim() : '';
         const nombre = this.inputNombre.value.trim().replace(/\s+/g, ' ');
@@ -528,6 +578,7 @@ class AppEcoRescate {
         };
 
         if (this.instanciaJuego) this.mostrarMenuPrincipal();
+        if (!await window.storageEco.salirAlumnoNube()) return;
         if (!window.storageEco.establecerEstudianteActivo(estudiante)) {
             alert('Este perfil está archivado. Pide a tu docente que lo restaure.');
             return;
@@ -548,6 +599,12 @@ class AppEcoRescate {
         const boton = document.getElementById('btnSubmitLoginDocente');
         if (boton.disabled) return;
         boton.disabled = true;
+        if (!await window.storageEco.salirAlumnoNube()) {
+            boton.disabled = false;
+            this.errorLoginDocente.textContent = 'Primero resuelve el guardado pendiente de tu partida.';
+            this.errorLoginDocente.style.display = 'block';
+            return;
+        }
         const usuario = this.inputUsuarioDocente.value.trim();
         const clave = this.inputClaveDocente.value;
         const estado = await window.storageEco.consultarDocente('POST', { usuario, clave });
@@ -568,6 +625,8 @@ class AppEcoRescate {
         this.cerrarModal(this.modalFichaAlumno);
         this.cuerpoFichaAlumno.replaceChildren();
         this.cuerpoTablaDocente.replaceChildren();
+        document.getElementById('codigoAulaGenerado').value = '';
+        document.getElementById('salidaCodigoAula').hidden = true;
         this.mostrarMenuPrincipal();
         await cierre;
     }
@@ -593,6 +652,9 @@ class AppEcoRescate {
     }
 
     actualizarHeader() {
+        const storage = window.storageEco;
+        document.getElementById('barraSincronizacion').hidden = !storage.alumnoNube && !(storage.esSesionDocente() && !storage.usaDocenteLocal());
+        document.getElementById('btnReintentarNube').hidden = !storage.alumnoNube;
         const mensajeDocente = document.getElementById('mensajeDocenteAlumno');
         mensajeDocente.hidden = true;
         const esDocente = window.storageEco.esSesionDocente();
@@ -793,6 +855,48 @@ class AppEcoRescate {
         document.getElementById('mapaTitulo').focus({ preventScroll: true });
     }
 
+    async actualizarAulaNube() {
+        const storage = window.storageEco;
+        const boton = document.getElementById('btnActualizarAula');
+        const estado = document.getElementById('estadoAulaNube');
+        if (boton.disabled) return;
+        boton.disabled = true;
+        estado.textContent = 'Cargando partidas…';
+        try {
+            await storage.leerAlumnosNube();
+            this.renderizarPanelDocente();
+            estado.textContent = 'Aula actualizada.';
+        } catch (error) {
+            estado.textContent = error.message;
+        } finally {
+            boton.disabled = false;
+        }
+    }
+
+    async crearAccesoAula() {
+        const form = document.getElementById('formAltaAula');
+        const boton = form.querySelector('button');
+        const estado = document.getElementById('estadoAulaNube');
+        if (boton.disabled) return;
+        boton.disabled = true;
+        try {
+            const alta = await window.storageEco.crearAlumnoNube({
+                nombre: document.getElementById('aliasAlumnoNube').value.trim(),
+                grado: document.getElementById('gradoAlumnoNube').valueAsNumber,
+                seccion: document.getElementById('seccionAlumnoNube').value
+            });
+            if (!window.storageEco.esSesionDocente()) return;
+            document.getElementById('codigoAulaGenerado').value = alta.codigo;
+            document.getElementById('salidaCodigoAula').hidden = false;
+            document.getElementById('aliasAlumnoNube').value = '';
+            await this.actualizarAulaNube();
+        } catch (error) {
+            estado.textContent = error.message;
+        } finally {
+            boton.disabled = false;
+        }
+    }
+
     mostrarPanelDocente() {
         if (!window.storageEco.esSesionDocente()) return;
         if (this.instanciaJuego) {
@@ -804,7 +908,10 @@ class AppEcoRescate {
         this.vistaMapa.style.display = 'none';
         this.vistaJuego.style.display = 'none';
         if (this.vistaDocente) this.vistaDocente.style.display = 'flex';
+        const nube = !window.storageEco.usaDocenteLocal();
+        document.getElementById('gestionAulaNube').hidden = !nube;
         this.renderizarPanelDocente();
+        if (nube) this.actualizarAulaNube();
         this.actualizarHeader();
         window.scrollTo(0, 0);
         document.getElementById('tituloPanelDocente').focus({ preventScroll: true });
@@ -930,7 +1037,7 @@ class AppEcoRescate {
                         return;
                     }
                     if (!await this.confirmarSesionDocente()) return;
-                    if (!window.storageEco.guardarCalificacionDocente(a.clave, nota)) return;
+                    if (!await window.storageEco.guardarCalificacionDocente(a.clave, nota)) return;
                     window.audioEco.clic();
                     inputNota.removeAttribute('aria-invalid');
                     const escala = obtenerEscalaMINEDU(nota);
@@ -983,7 +1090,7 @@ class AppEcoRescate {
     abrirFichaAlumno(clave) {
         const storage = window.storageEco;
         if (!storage.esSesionDocente()) return;
-        const perfil = storage.perfiles[clave];
+        const perfil = storage.perfilesDocente()[clave];
         if (!storage.perfilValido(perfil)) return;
 
         const texto = AppEcoRescate.textoHTML;
@@ -1052,7 +1159,7 @@ class AppEcoRescate {
             boton.disabled = true;
             try {
                 if (!await this.confirmarSesionDocente()) return;
-                if (storage.guardarCalificacionDocente(clave, tieneNota ? nota : null, inputObs.value)) {
+                if (await storage.guardarCalificacionDocente(clave, tieneNota ? nota : null, inputObs.value)) {
                     estado.textContent = 'Evaluación guardada.';
                     estado.dataset.error = 'false';
                     form.querySelector('p').textContent = Number.isInteger(perfil.calificacionDocente)
@@ -1068,7 +1175,7 @@ class AppEcoRescate {
 
         this.cuerpoFichaAlumno.querySelector('#btnArchivarAlumno').addEventListener('click', async () => {
             if (!await this.confirmarSesionDocente()) return;
-            if (storage.archivarPerfil(clave, !perfil.archivado)) {
+            if (await storage.archivarPerfil(clave, !perfil.archivado)) {
                 this.cerrarModal(this.modalFichaAlumno);
                 this.renderizarPanelDocente();
             }
@@ -1314,19 +1421,35 @@ class AppEcoRescate {
             </article>`).join('') : '<p class="premio-vacio">Tus medallas aparecerán aquí cuando completes sus metas.</p>';
     }
 
-    abrirRanking() {
+    async abrirRanking() {
         const perfil = this.perfilParaJugar();
         if (!perfil) return;
+        const storage = window.storageEco;
         document.getElementById('filtroRankingGrado').value = perfil.grado;
         document.getElementById('filtroRankingSeccion').value = perfil.seccion;
+        document.getElementById('filtroRankingGrado').disabled = Boolean(storage.alumnoNube);
+        document.getElementById('filtroRankingSeccion').disabled = Boolean(storage.alumnoNube);
+        if (storage.alumnoNube) {
+            document.getElementById('rankingContenedorTabla').replaceChildren();
+            const resumen = document.getElementById('rankingResumen');
+            resumen.textContent = 'Cargando el cuadro de tu aula…';
+            if (!this.modalRanking.open) this.modalRanking.showModal();
+            try {
+                const ranking = await storage.solicitarNube('eco_ranking_aula', { codigo: storage.alumnoNube.codigo });
+                this.renderizarTablaRanking(ranking);
+            } catch (error) {
+                resumen.textContent = error.message;
+            }
+            return;
+        }
         this.renderizarTablaRanking();
         if (!this.modalRanking.open) this.modalRanking.showModal();
     }
 
-    renderizarTablaRanking() {
+    renderizarTablaRanking(rankingNube) {
         const grado = document.getElementById('filtroRankingGrado').value;
         const seccion = document.getElementById('filtroRankingSeccion').value;
-        const ranking = window.storageEco.obtenerRanking(grado, seccion);
+        const ranking = rankingNube ?? window.storageEco.obtenerRanking(grado, seccion);
         const aula = `${grado}.° ${seccion === 'UNICA' ? 'Única' : seccion}`;
         const indice = ranking.findIndex(fila => fila.esUsuarioActual);
         const resumen = document.getElementById('rankingResumen');

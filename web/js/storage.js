@@ -11,6 +11,14 @@ class GestorAlmacenamiento {
         this.archivarDatosReferencia();
         this.estudianteActivo = this.cargarEstudianteActivo();
         this.sesionDocente = null;
+        this.alumnosNube = {};
+        this.alumnoNube = null;
+        window.addEventListener('online', () => this.sincronizarAlumno());
+        window.addEventListener('beforeunload', event => {
+            if (!this.alumnoNube?.pendiente) return;
+            event.preventDefault();
+            event.returnValue = '';
+        });
     }
 
     cargarPerfiles() {
@@ -24,6 +32,13 @@ class GestorAlmacenamiento {
     }
 
     guardarPerfiles() {
+        if (this.alumnoNube) {
+            const alumno = this.alumnoNube;
+            const perfil = this.perfiles[alumno.clave];
+            const { monedas, accesorio, polo, polosComprados, comprados, estrellas, medallas, partidas } = perfil;
+            alumno.pendiente = JSON.stringify({ monedas, accesorio, polo, polosComprados, comprados, estrellas, medallas, partidas });
+            return this.sincronizarAlumno();
+        }
         try {
             localStorage.setItem(this.CLAVE_PERFILES, JSON.stringify(this.perfiles));
         } catch (e) {
@@ -57,6 +72,7 @@ class GestorAlmacenamiento {
     }
 
     identificador(estudiante) {
+        if (typeof estudiante?.codigoNube === 'string' && /^[0-9a-f-]{36}$/.test(estudiante.codigoNube)) return estudiante.codigoNube;
         const id = String(estudiante?.dni || estudiante?.codigo || '').trim();
         return /^\d{8}$/.test(id) ? id : '';
     }
@@ -127,15 +143,159 @@ class GestorAlmacenamiento {
         return location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
     }
 
+    static nubeUrl = 'https://xwyqaasdfyzjoapnvypl.supabase.co';
+    static clavePublicable = 'sb_publishable_xm8H2XL28mc87GcItdQSQA_qmgI02xV';
+
+    async solicitarNube(funcion, datos = {}, token) {
+        const headers = { apikey: GestorAlmacenamiento.clavePublicable, 'Content-Type': 'application/json' };
+        if (token) headers.Authorization = 'Bearer ' + token;
+        const respuesta = await fetch(GestorAlmacenamiento.nubeUrl + '/rest/v1/rpc/' + funcion, {
+            method: 'POST', headers, body: JSON.stringify(datos), signal: AbortSignal.timeout(10000)
+        });
+        const valor = await respuesta.json();
+        if (!respuesta.ok) {
+            throw new Error(valor?.code === '40001'
+                ? 'El perfil cambió en otro dispositivo. Revisa el avance antes de volver a entrar.'
+                : 'Supabase no pudo completar la solicitud. Revisa la conexión y vuelve a intentar.');
+        }
+        return valor;
+    }
+
+    perfilDesdeNube(ficha) {
+        const d = ficha.progreso || {};
+        const texto = (v, limite) => typeof v === 'string' ? v.slice(0, limite) : '';
+        const numero = (v, limite = 100000000) => typeof v === 'number' && Number.isFinite(v) ? Math.min(limite, Math.max(0, v)) : 0;
+        const lista = v => Array.isArray(v) ? v : [];
+        const accesorios = new Set(CATALOGO_ACCESORIOS.map(a => a.id));
+        const polos = new Set(COLORES_POLO.map(a => a.id));
+        const medallas = new Set(CATALOGO_MEDALLAS.map(a => a.id));
+        return {
+            codigoNube: ficha.id, nombre: texto(ficha.nombre, 50), grado: ficha.grado, seccion: ficha.seccion,
+            calificacionDocente: ficha.calificacionDocente, observacionDocente: texto(ficha.observacionDocente, 450),
+            fechaCalificacionDocente: ficha.fechaCalificacionDocente, archivado: ficha.archivado === true,
+            monedas: numero(d.monedas), accesorio: accesorios.has(d.accesorio) ? d.accesorio : 'NINGUNO',
+            polo: polos.has(d.polo) ? d.polo : 0,
+            polosComprados: [...new Set([0, ...lista(d.polosComprados).filter(v => polos.has(v))])],
+            comprados: [...new Set(['NINGUNO', ...lista(d.comprados).filter(v => accesorios.has(v))])],
+            medallas: [...new Set(lista(d.medallas).filter(v => medallas.has(v)))],
+            estrellas: Object.fromEntries(Object.entries(JUEGOS).map(([id, juego]) =>
+                [id, juego.niveles.map((_, i) => Math.floor(numero(d.estrellas?.[id]?.[i], 3)))])),
+            partidas: lista(d.partidas).filter(p => p && Object.hasOwn(JUEGOS, p.juegoId) && Number.isInteger(p.nivel)
+                && JUEGOS[p.juegoId].niveles[p.nivel - 1] && [true, false, 'SI', 'NO'].includes(p.superado)
+                && p.finalizada !== false && !p.abandonada).map(p => ({
+                fecha: texto(p.fecha, 40), zonaHoraria: 'America/Lima', finalizada: true, juegoId: p.juegoId,
+                minijuego: JUEGOS[p.juegoId].nombre, nivel: p.nivel, superado: p.superado, puntaje: numero(p.puntaje),
+                aciertos: numero(p.aciertos), errores: numero(p.errores), precisionPct: numero(p.precisionPct, 100),
+                duracionSeg: numero(p.duracionSeg), impacto: numero(p.impacto), unidadImpacto: texto(p.unidadImpacto, 30),
+                preguntaCorrecta: ['SI', 'NO'].includes(p.preguntaCorrecta) ? p.preguntaCorrecta : '',
+                estrellas: Math.floor(numero(p.estrellas, 3)),
+                nota: p.nota >= 1 && p.nota <= 20 && Number.isFinite(p.nota) ? p.nota : null, mejorRacha: numero(p.mejorRacha),
+                retos: lista(p.retos).filter(r => r && typeof r.titulo === 'string').slice(0, 8).map(r =>
+                    ({ titulo: texto(r.titulo, 80), meta: numero(r.meta), logrado: numero(r.logrado) })),
+                preguntaDetalle: p.preguntaDetalle?.texto ? { texto: texto(p.preguntaDetalle.texto, 250),
+                    marcada: texto(p.preguntaDetalle.marcada, 150), correcta: texto(p.preguntaDetalle.correcta, 150) } : null
+            }))
+        };
+    }
+
+    async abrirAlumnoNube(codigo) {
+        const ficha = await this.solicitarNube('eco_cargar_progreso', { codigo });
+        if (!ficha) throw new Error('El código no corresponde a un perfil activo.');
+        const perfil = this.perfilDesdeNube(ficha);
+        const clave = this.crearClave(perfil);
+        this.cerrarSesionEstudiante();
+        this.perfiles[clave] = perfil;
+        this.estudianteActivo = perfil;
+        this.alumnoNube = { codigo, clave, revision: ficha.revision, pendiente: null, tarea: null };
+        this.estadoSincronizacion('Progreso sincronizado.');
+    }
+
+    estadoSincronizacion(texto) {
+        document.getElementById('estadoSincronizacion')?.replaceChildren(texto);
+    }
+
+    sincronizarAlumno() {
+        const alumno = this.alumnoNube;
+        if (!alumno?.pendiente) return Promise.resolve(true);
+        if (alumno.tarea) return alumno.tarea;
+        alumno.tarea = this.enviarProgreso(alumno).finally(() => { alumno.tarea = null; });
+        return alumno.tarea;
+    }
+
+    async enviarProgreso(alumno) {
+        this.estadoSincronizacion('Guardando en Supabase…');
+        try {
+            while (alumno.pendiente) {
+                const pendiente = alumno.pendiente;
+                const ficha = await this.solicitarNube('eco_guardar_progreso', {
+                    codigo: alumno.codigo, desde_revision: alumno.revision, datos: JSON.parse(pendiente)
+                });
+                alumno.revision = ficha.revision;
+                const perfil = this.perfiles[alumno.clave];
+                perfil.calificacionDocente = ficha.calificacionDocente;
+                perfil.observacionDocente = ficha.observacionDocente;
+                perfil.fechaCalificacionDocente = ficha.fechaCalificacionDocente;
+                if (pendiente === alumno.pendiente) alumno.pendiente = null;
+            }
+            this.estadoSincronizacion('Progreso sincronizado.');
+            return true;
+        } catch (error) {
+            this.estadoSincronizacion(error.message + ' Tu progreso sigue en esta pestaña.');
+            return false;
+        }
+    }
+
+    async salirAlumnoNube() {
+        const alumno = this.alumnoNube;
+        if (!alumno) return true;
+        if (!await this.sincronizarAlumno()) return false;
+        delete this.perfiles[alumno.clave];
+        this.alumnoNube = null;
+        this.cerrarSesionEstudiante();
+        this.estadoSincronizacion('');
+        return true;
+    }
+
+    perfilesDocente() {
+        return this.usaDocenteLocal() ? this.perfiles : this.alumnosNube;
+    }
+
+    async leerAlumnosNube() {
+        const token = this.sesionDocente?.token;
+        const filas = await this.solicitarNube('eco_listar_alumnos', {}, token);
+        if (this.sesionDocente?.token !== token) return;
+        this.alumnosNube = Object.fromEntries(filas.map(f => [this.crearClave({ codigoNube: f.id }), this.perfilDesdeNube(f)]));
+    }
+
+    async crearAlumnoNube(datos) {
+        return this.solicitarNube('eco_crear_alumno', datos, this.sesionDocente?.token);
+    }
+
+    async cambiarEvaluacionNube(perfil, datos) {
+        try {
+            const ficha = await this.solicitarNube('eco_evaluar_alumno',
+                { alumno: perfil.codigoNube, ...datos }, this.sesionDocente?.token);
+            Object.assign(perfil, { calificacionDocente: ficha.calificacionDocente, observacionDocente: ficha.observacionDocente,
+                fechaCalificacionDocente: ficha.fechaCalificacionDocente, archivado: ficha.archivado });
+            return true;
+        } catch (error) {
+            this.estadoSincronizacion(error.message);
+            return false;
+        }
+    }
+
     async consultarDocenteSupabase(metodo, credenciales) {
-        const url = 'https://xwyqaasdfyzjoapnvypl.supabase.co/auth/v1';
+        const url = GestorAlmacenamiento.nubeUrl + '/auth/v1';
         const solicitandoIngreso = metodo === 'POST';
         const cerrando = metodo === 'DELETE';
         const token = this.sesionDocente?.token;
-        if (cerrando) this.sesionDocente = null;
+        if (cerrando) {
+            this.sesionDocente = null;
+            this.alumnosNube = {};
+        }
         if (!solicitandoIngreso && !token) return { disponible: true };
 
-        const headers = { apikey: 'sb_publishable_xm8H2XL28mc87GcItdQSQA_qmgI02xV' };
+        const headers = { apikey: GestorAlmacenamiento.clavePublicable };
         if (token && !solicitandoIngreso) headers.Authorization = 'Bearer ' + token;
         const opcion = { method: cerrando || solicitandoIngreso ? 'POST' : 'GET', headers, signal: AbortSignal.timeout(8000) };
         let ruta = cerrando ? '/logout?scope=local' : '/user';
@@ -205,7 +365,7 @@ class GestorAlmacenamiento {
         const lista = [];
         for (const k in this.perfiles) {
             const p = this.perfiles[k];
-            if (!this.perfilValido(p) || p.archivado) continue;
+            if (!this.perfilValido(p) || p.archivado || p.codigoNube) continue;
             lista.push({
                 clave: k,
                 dni: p.dni || p.codigo || '',
@@ -517,11 +677,12 @@ class GestorAlmacenamiento {
     }
 
     // Guardar calificación manual (1 al 20) asignada por el docente
-    guardarCalificacionDocente(claveEstudiante, nota, observacion) {
-        const perfil = this.perfiles[claveEstudiante];
+    async guardarCalificacionDocente(claveEstudiante, nota, observacion) {
+        const perfil = this.perfilesDocente()[claveEstudiante];
         if (!this.esSesionDocente() || !this.perfilValido(perfil) || perfil.archivado) return false;
+        if (nota !== null && (!Number.isInteger(nota) || nota < 1 || nota > 20)) return false;
+        if (perfil.codigoNube) return this.cambiarEvaluacionNube(perfil, { nueva_nota: nota, nuevo_comentario: observacion });
         if (nota !== null) {
-            if (!Number.isInteger(nota) || nota < 1 || nota > 20) return false;
             perfil.calificacionDocente = nota;
             perfil.fechaCalificacionDocente = this.fechaLima().slice(0, 10);
         }
@@ -560,9 +721,10 @@ class GestorAlmacenamiento {
         return { literal: '—', descripcion: 'Sin evaluación', bg: '#F1F5F9', color: '#334155', borde: '#CBD5E1' };
     }
 
-    archivarPerfil(clave, archivado) {
-        const perfil = this.perfiles[clave];
+    async archivarPerfil(clave, archivado) {
+        const perfil = this.perfilesDocente()[clave];
         if (!this.esSesionDocente() || !this.perfilValido(perfil)) return false;
+        if (perfil.codigoNube) return this.cambiarEvaluacionNube(perfil, { nuevo_archivo: archivado });
         perfil.archivado = archivado;
         if (archivado && clave === this.crearClave(this.estudianteActivo)) this.cerrarSesionEstudiante();
         this.guardarPerfiles();
@@ -583,8 +745,7 @@ class GestorAlmacenamiento {
 
         const term = (busqueda || '').toLowerCase().trim();
 
-        for (const k in this.perfiles) {
-            const p = this.perfiles[k];
+        for (const [k, p] of Object.entries(this.perfilesDocente())) {
             if (!this.perfilValido(p) || Boolean(p.archivado) !== archivados) continue;
             const dni = this.identificador(p);
             const nombre = p.nombre || 'Alumno';
@@ -707,7 +868,7 @@ class GestorAlmacenamiento {
             'Aciertos', 'Errores', 'Impacto', 'Unidad', 'Desafío del Saber', 'Retos (logrado/meta)',
             'Pregunta', 'Respuesta elegida', 'Respuesta esperada']];
         for (const a of alumnos) {
-            for (const p of this.partidasEvaluadas(this.perfiles[a.clave])) {
+            for (const p of this.partidasEvaluadas(this.perfilesDocente()[a.clave])) {
                 const escala = Number.isFinite(p.nota) ? obtenerEscalaMINEDU(p.nota) : null;
                 const pregunta = this.resultadoPregunta(p);
                 const retos = Array.isArray(p.retos) ? p.retos.map(r => `${r.titulo} ${r.logrado}/${r.meta}`).join(' · ') : '';
