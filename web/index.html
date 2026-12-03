@@ -431,81 +431,83 @@
                     <div style="text-align: center; margin-bottom: 14px;">
                         <h3 style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">
                             ¡Bienvenido/a, Eco-Héroe!</h3>
-                        <p style="font-size: 13.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
-                            Ingresa tu DNI o código de estudiante para comenzar tu misión ambiental en Ica.
+                        <p id="instruccionAccesoEstudiante" style="font-size: 13.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
+                            Entra con el código individual que te dio tu docente.
                         </p>
-                    </div>
-
-                    <!-- Mensaje dinámico de alumno reconocido -->
-                    <div id="alertaAlumnoReconocido" class="alerta-reconocido" style="display: none;">
-                        <svg class="icono-svg" viewBox="0 0 24 24"
-                            style="width: 18px; height: 18px; color: #16A34A; flex-shrink: 0;">
-                            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
-                        </svg>
-                        <span id="textoAlumnoReconocido">¡Hola! Encontramos tu perfil guardado.</span>
                     </div>
 
                     <button type="button" id="btnPracticaRegistro" class="boton-navegacion entrada-practica">Probar sin registrarme</button>
                     <form id="formCodigoAula" class="evaluacion-docente" hidden>
                         <label for="codigoAulaEstudiante">Código de acceso del aula</label>
-                        <input class="input-eco" style="width:100%" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false" maxlength="36" required>
+                        <input class="input-eco" type="password" style="width:100%" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false" maxlength="36" required>
                         <button class="boton-navegacion" type="submit">Entrar al aula</button>
                         <p id="mensajeCodigoAula" role="status"></p>
                     </form>
-                    <form id="formRegistroEstudiante" style="display: flex; flex-direction: column; gap: 14px;">
-                        <p><strong>Registro en este navegador</strong></p>
-                        <div class="campo-form">
-                            <label for="inputCodigoEstudiante">DNI del Estudiante (8 cifras):</label>
-                            <input type="text" id="inputCodigoEstudiante" placeholder="Ej: 74839201 (8 números)"
-                                maxlength="8" pattern="[0-9]{8}" inputmode="numeric" autocomplete="off" required>
-                            <span style="font-size: 11px; color: #64748B; margin-top: 3px; font-weight: 600;">Ingresa tu
-                                DNI de 8 cifras (solo números, máx. 8 dígitos).</span>
+                    <div id="registroEstudianteLocal" hidden>
+                        <!-- Mensaje dinámico de alumno reconocido -->
+                        <div id="alertaAlumnoReconocido" class="alerta-reconocido" style="display: none;">
+                            <svg class="icono-svg" viewBox="0 0 24 24"
+                                style="width: 18px; height: 18px; color: #16A34A; flex-shrink: 0;">
+                                <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+                            </svg>
+                            <span id="textoAlumnoReconocido">¡Hola! Encontramos tu perfil guardado.</span>
                         </div>
 
-                        <div class="campo-form">
-                            <label for="inputNombre">Nombre y apellido del alumno:</label>
-                            <input type="text" id="inputNombre" placeholder="Ej: Ana Quispe" required
-                                autocomplete="name" aria-describedby="pistaNombre">
-                            <small id="pistaNombre">De 2 a 5 palabras y hasta 50 caracteres.</small>
-                        </div>
-
-                        <div style="display: flex; gap: 14px;">
-                            <div class="campo-form" style="flex: 1;">
-                                <label for="selectGrado">Grado:</label>
-                                <select id="selectGrado">
-                                    <option value="1">1° Primaria</option>
-                                    <option value="2">2° Primaria</option>
-                                    <option value="3">3° Primaria</option>
-                                    <option value="4">4° Primaria</option>
-                                    <option value="5" selected>5° Primaria</option>
-                                    <option value="6">6° Primaria</option>
-                                </select>
+                        <form id="formRegistroEstudiante" style="display: flex; flex-direction: column; gap: 14px;">
+                            <p><strong>Registro en este navegador</strong></p>
+                            <div class="campo-form">
+                                <label for="inputCodigoEstudiante">DNI del Estudiante (8 cifras):</label>
+                                <input type="text" id="inputCodigoEstudiante" placeholder="Ej: 74839201 (8 números)"
+                                    maxlength="8" pattern="[0-9]{8}" inputmode="numeric" autocomplete="off" required>
+                                <span style="font-size: 11px; color: #64748B; margin-top: 3px; font-weight: 600;">Ingresa tu
+                                    DNI de 8 cifras (solo números, máx. 8 dígitos).</span>
                             </div>
-                            <div class="campo-form" style="flex: 1;">
-                                <label for="selectSeccion">Sección:</label>
-                                <select id="selectSeccion">
-                                    <option value="A" selected>Sección A</option>
-                                    <option value="B">Sección B</option>
-                                    <option value="C">Sección C</option>
-                                    <option value="D">Sección D</option>
-                                    <option value="UNICA">Única</option>
-                                </select>
+
+                            <div class="campo-form">
+                                <label for="inputNombre">Nombre y apellido del alumno:</label>
+                                <input type="text" id="inputNombre" placeholder="Ej: Ana Quispe" required
+                                    autocomplete="name" aria-describedby="pistaNombre">
+                                <small id="pistaNombre">De 2 a 5 palabras y hasta 50 caracteres.</small>
                             </div>
-                        </div>
 
-                        <button type="submit" class="btn-principal" id="btnSubmitEstudiante" style="margin-top: 6px;">
-                            Comenzar Misión
-                        </button>
-                    </form>
+                            <div style="display: flex; gap: 14px;">
+                                <div class="campo-form" style="flex: 1;">
+                                    <label for="selectGrado">Grado:</label>
+                                    <select id="selectGrado">
+                                        <option value="1">1° Primaria</option>
+                                        <option value="2">2° Primaria</option>
+                                        <option value="3">3° Primaria</option>
+                                        <option value="4">4° Primaria</option>
+                                        <option value="5" selected>5° Primaria</option>
+                                        <option value="6">6° Primaria</option>
+                                    </select>
+                                </div>
+                                <div class="campo-form" style="flex: 1;">
+                                    <label for="selectSeccion">Sección:</label>
+                                    <select id="selectSeccion">
+                                        <option value="A" selected>Sección A</option>
+                                        <option value="B">Sección B</option>
+                                        <option value="C">Sección C</option>
+                                        <option value="D">Sección D</option>
+                                        <option value="UNICA">Única</option>
+                                    </select>
+                                </div>
+                            </div>
 
-                    <!-- Lista de Alumnos Guardados en este Equipo -->
-                    <div id="seccionAlumnosGuardados"
-                        style="margin-top: 18px; border-top: 2px dashed #E2E8F0; padding-top: 14px;">
-                        <span
-                            style="font-size: 12px; font-weight: 800; color: #64748B; display: block; margin-bottom: 8px;">Alumnos
-                            guardados en este equipo:</span>
-                        <div class="lista-chips-alumnos" id="contenedorChipsAlumnos">
-                            <!-- Chips generados dinámicamente -->
+                            <button type="submit" class="btn-principal" id="btnSubmitEstudiante" style="margin-top: 6px;">
+                                Comenzar Misión
+                            </button>
+                        </form>
+
+                        <!-- Lista de Alumnos Guardados en este Equipo -->
+                        <div id="seccionAlumnosGuardados"
+                            style="margin-top: 18px; border-top: 2px dashed #E2E8F0; padding-top: 14px;">
+                            <span
+                                style="font-size: 12px; font-weight: 800; color: #64748B; display: block; margin-bottom: 8px;">Alumnos
+                                guardados en este equipo:</span>
+                            <div class="lista-chips-alumnos" id="contenedorChipsAlumnos">
+                                <!-- Chips generados dinámicamente -->
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -659,7 +661,7 @@
     <script src="js/catalogoNiveles.js?v=19"></script>
     <script src="js/catalogoExpediciones.js?v=18"></script>
     <script src="js/reporteExcel.js?v=16"></script>
-    <script src="js/storage.js?v=23"></script>
+    <script src="js/storage.js?v=24"></script>
     <script src="js/MinijuegoBase.js?v=18"></script>
     <script src="js/LimpiezaMonstruosa.js?v=20"></script>
     <script src="js/GuardianAgua.js?v=16"></script>
@@ -667,7 +669,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=23"></script>
+    <script src="js/main.js?v=24"></script>
 </body>
 
 </html>

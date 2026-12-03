@@ -210,6 +210,9 @@ class AppEcoRescate {
         const mostrarNube = !storage.usaDocenteLocal();
         const formAula = document.getElementById('formCodigoAula');
         formAula.hidden = !mostrarNube;
+        document.getElementById('registroEstudianteLocal').hidden = mostrarNube;
+        if (!mostrarNube) document.getElementById('instruccionAccesoEstudiante').textContent =
+            'Estás en el modo local de demostración. Usa un perfil de prueba de este navegador.';
         formAula.addEventListener('submit', event => {
             event.preventDefault();
             this.ingresarConCodigoAula();
@@ -478,7 +481,7 @@ class AppEcoRescate {
         }
 
         // Renderizar lista rápida de alumnos guardados en este equipo
-        if (this.contenedorChipsAlumnos) {
+        if (this.contenedorChipsAlumnos && window.storageEco.usaDocenteLocal()) {
             const recientes = window.storageEco.listarAlumnosRecientes();
             this.contenedorChipsAlumnos.innerHTML = '';
             if (recientes.length === 0) {
@@ -549,6 +552,7 @@ class AppEcoRescate {
     }
 
     async guardarRegistroEstudiante() {
+        if (!window.storageEco.usaDocenteLocal()) return;
         const codigo = this.inputCodigoEstudiante ? this.inputCodigoEstudiante.value.trim() : '';
         const nombre = this.inputNombre.value.trim().replace(/\s+/g, ' ');
         const grado = parseInt(this.selectGrado.value, 10);
@@ -576,6 +580,11 @@ class AppEcoRescate {
             grado,
             seccion
         };
+        if (reconocido && !window.storageEco.coincideIdentidadLocal(reconocido, estudiante)) {
+            alert('El nombre, grado o sección no coincide con el perfil guardado para ese DNI.');
+            this.inputNombre.focus();
+            return;
+        }
 
         if (this.instanciaJuego) this.mostrarMenuPrincipal();
         if (!await window.storageEco.salirAlumnoNube()) return;

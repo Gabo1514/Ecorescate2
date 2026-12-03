@@ -6,7 +6,7 @@ Videojuego sobre el cuidado del ambiente en Ica, Perú, para estudiantes de prim
 
 - [Jugar en GitHub Pages](https://gabo1514.github.io/Ecorescate2/web/). También puedes abrir `web/index.html` directamente en el navegador.
 - Pulsa **Probar sin registrarme** para conocer cualquiera de las seis misiones. La práctica usa los objetivos del primer nivel y el reloj no pone fin a la partida. Los intentos de práctica no cuentan para la nota, los premios ni el avance.
-- Selecciona **Soy Estudiante** y escribe un DNI de ocho cifras, nombre y apellido, grado y sección. En el mismo navegador, vuelve a ingresar con ese DNI para recuperar el progreso. Puedes usar **Alumnos guardados en este equipo** para rellenar el formulario.
+- En la web, selecciona **Soy Estudiante** y pega el código individual que te entregó tu docente. Ese código da acceso a tu perfil. En el modo local de demostración puedes usar perfiles ficticios del navegador.
 - En un equipo compartido, abre el botón de perfil y elige **Cerrar sesión** para cambiar de estudiante. Si juegas en un celular, gíralo a horizontal para ver los retos con más espacio.
 
 ## Las seis misiones
@@ -61,7 +61,7 @@ Ejecuta una vez `supabase/01-aula-ecorescate.sql` en el editor SQL del proyecto 
 - El docente usa **Actualizar partidas del aula** y abre la ficha del alumno. La nota, el comentario y el estado archivado se guardan en Supabase.
 - El cuadro del aula muestra puestos de compañeros sin publicar sus nombres. Los puntajes provienen de las partidas registradas por el juego. La nota docente se guarda por separado.
 - Ante un fallo de red, conserva la pestaña y pulsa **Reintentar guardado**. Si otro equipo cambió el mismo perfil, el juego avisa y protege la revisión ya guardada.
-- El registro por DNI sigue siendo local. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, vuelve a entrar con el mismo código. La sesión docente se restablece al actualizar o cerrar la pestaña.
+- El registro de demostración por DNI solo se ofrece en el servidor local. En la web, un DNI por sí solo no da acceso a ningún perfil. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, vuelve a entrar con el mismo código. La sesión docente se restablece al actualizar o cerrar la pestaña.
 
 ## Portal docente local
 

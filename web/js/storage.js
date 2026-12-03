@@ -7,8 +7,8 @@ class GestorAlmacenamiento {
     constructor() {
         this.CLAVE_PERFILES = 'ecorescate_perfiles_v1';
         this.CLAVE_ACTIVO = 'ecorescate_estudiante_activo_v1';
-        this.perfiles = this.cargarPerfiles();
-        this.archivarDatosReferencia();
+        this.perfiles = this.usaDocenteLocal() ? this.cargarPerfiles() : {};
+        if (this.usaDocenteLocal()) this.archivarDatosReferencia();
         this.estudianteActivo = this.cargarEstudianteActivo();
         this.sesionDocente = null;
         this.alumnosNube = {};
@@ -39,6 +39,7 @@ class GestorAlmacenamiento {
             alumno.pendiente = JSON.stringify({ monedas, accesorio, polo, polosComprados, comprados, estrellas, medallas, partidas });
             return this.sincronizarAlumno();
         }
+        if (!this.usaDocenteLocal()) return;
         try {
             localStorage.setItem(this.CLAVE_PERFILES, JSON.stringify(this.perfiles));
         } catch (e) {
@@ -114,6 +115,7 @@ class GestorAlmacenamiento {
     }
 
     cargarEstudianteActivo() {
+        if (!this.usaDocenteLocal()) return null;
         try {
             const raw = localStorage.getItem(this.CLAVE_ACTIVO);
             const activo = raw ? JSON.parse(raw) : null;
@@ -123,8 +125,17 @@ class GestorAlmacenamiento {
         return null;
     }
 
+    coincideIdentidadLocal(perfil, estudiante) {
+        const normalizar = nombre => nombre.trim().replace(/\s+/g, ' ').normalize('NFC').toLocaleLowerCase('es-PE');
+        return normalizar(perfil.nombre) === normalizar(estudiante.nombre)
+            && Number(perfil.grado) === Number(estudiante.grado) && perfil.seccion === estudiante.seccion;
+    }
+
     establecerEstudianteActivo(estudiante) {
-        if (!this.identificador(estudiante) || !this.obtenerPerfil(estudiante)) return false;
+        if (!this.usaDocenteLocal() || !this.identificador(estudiante)) return false;
+        const anterior = this.buscarEstudiante(this.identificador(estudiante))?.perfil;
+        if (anterior && !this.coincideIdentidadLocal(anterior, estudiante)) return false;
+        if (!this.obtenerPerfil(estudiante)) return false;
         this.estudianteActivo = estudiante;
         try {
             localStorage.setItem(this.CLAVE_ACTIVO, JSON.stringify(estudiante));
@@ -134,6 +145,7 @@ class GestorAlmacenamiento {
 
     cerrarSesionEstudiante() {
         this.estudianteActivo = null;
+        if (!this.usaDocenteLocal()) return;
         try {
             localStorage.removeItem(this.CLAVE_ACTIVO);
         } catch (e) {}
@@ -356,12 +368,14 @@ class GestorAlmacenamiento {
     }
 
     buscarEstudiante(dni) {
+        if (!this.usaDocenteLocal()) return null;
         const clave = this.crearClave({ dni });
         const perfil = this.perfiles[clave];
         return this.perfilValido(perfil) && !perfil.archivado ? { clave, perfil } : null;
     }
 
     listarAlumnosRecientes() {
+        if (!this.usaDocenteLocal()) return [];
         const lista = [];
         for (const k in this.perfiles) {
             const p = this.perfiles[k];
