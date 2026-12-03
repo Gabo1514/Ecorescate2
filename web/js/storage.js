@@ -166,6 +166,9 @@ class GestorAlmacenamiento {
         });
         const valor = await respuesta.json();
         if (!respuesta.ok) {
+            if (funcion === 'eco_entrar_alumno' && valor?.code === '22023' && typeof valor.message === 'string') {
+                throw new Error(valor.message);
+            }
             throw new Error(valor?.code === '40001'
                 ? 'El perfil cambió en otro dispositivo. Revisa el avance antes de volver a entrar.'
                 : 'Supabase no pudo completar la solicitud. Revisa la conexión y vuelve a intentar.');
@@ -210,8 +213,8 @@ class GestorAlmacenamiento {
         };
     }
 
-    async abrirAlumnoNube(codigo) {
-        const ficha = await this.solicitarNube('eco_cargar_progreso', { codigo });
+    async abrirAlumnoNube(codigo, identidad) {
+        const ficha = await this.solicitarNube('eco_entrar_alumno', { codigo, ...identidad });
         if (!ficha) throw new Error('El código no corresponde a un perfil activo.');
         const perfil = this.perfilDesdeNube(ficha);
         const clave = this.crearClave(perfil);

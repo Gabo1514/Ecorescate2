@@ -321,7 +321,7 @@
 
             <section class="seccion-docente" id="gestionAulaNube" aria-labelledby="tituloAulaNube" hidden>
                 <h3 id="tituloAulaNube">Accesos del aula</h3>
-                <p>Crea un código individual para cada estudiante. Para la presentación puedes usar un alias y datos ficticios.</p>
+                <p>Crea un código individual por estudiante y escribe su nombre tal como lo ingresará. Para la presentación puedes usar datos ficticios.</p>
                 <form id="formAltaAula" class="barra-filtros-docente">
                     <div class="filtro-item"><label for="aliasAlumnoNube">Nombre o alias</label><input id="aliasAlumnoNube" class="input-eco" minlength="2" maxlength="50" required></div>
                     <div class="filtro-item"><label for="gradoAlumnoNube">Grado</label><input id="gradoAlumnoNube" class="input-eco" type="number" min="1" max="6" value="5" required></div>
@@ -432,12 +432,30 @@
                         <h3 style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">
                             ¡Bienvenido/a, Eco-Héroe!</h3>
                         <p id="instruccionAccesoEstudiante" style="font-size: 13.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
-                            Entra con el código individual que te dio tu docente.
+                            Completa tus datos tal como figuran en el aula y pega el código que te dio tu docente.
                         </p>
                     </div>
 
                     <button type="button" id="btnPracticaRegistro" class="boton-navegacion entrada-practica">Probar sin registrarme</button>
                     <form id="formCodigoAula" class="evaluacion-docente" hidden>
+                        <label for="dniAulaEstudiante">DNI (8 cifras)</label>
+                        <input class="input-eco" style="width:100%" type="text" id="dniAulaEstudiante" autocomplete="off"
+                            inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required>
+                        <label for="nombreAulaEstudiante">Nombre y apellido</label>
+                        <input class="input-eco" style="width:100%" type="text" id="nombreAulaEstudiante"
+                            autocomplete="off" minlength="2" maxlength="50" required>
+                        <label for="gradoAulaEstudiante">Grado</label>
+                        <select class="input-eco" id="gradoAulaEstudiante" required>
+                            <option value="">Elige tu grado</option><option value="1">1.° Primaria</option>
+                            <option value="2">2.° Primaria</option><option value="3">3.° Primaria</option>
+                            <option value="4">4.° Primaria</option><option value="5">5.° Primaria</option>
+                            <option value="6">6.° Primaria</option>
+                        </select>
+                        <label for="seccionAulaEstudiante">Sección</label>
+                        <select class="input-eco" id="seccionAulaEstudiante" required>
+                            <option value="">Elige tu sección</option><option>A</option><option>B</option><option>C</option>
+                            <option>D</option><option value="UNICA">Única</option>
+                        </select>
                         <label for="codigoAulaEstudiante">Código de acceso del aula</label>
                         <input class="input-eco" type="password" style="width:100%" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false" maxlength="36" required>
                         <button class="boton-navegacion" type="submit">Entrar al aula</button>
@@ -661,7 +679,7 @@
     <script src="js/catalogoNiveles.js?v=19"></script>
     <script src="js/catalogoExpediciones.js?v=18"></script>
     <script src="js/reporteExcel.js?v=16"></script>
-    <script src="js/storage.js?v=24"></script>
+    <script src="js/storage.js?v=25"></script>
     <script src="js/MinijuegoBase.js?v=18"></script>
     <script src="js/LimpiezaMonstruosa.js?v=20"></script>
     <script src="js/GuardianAgua.js?v=16"></script>
@@ -669,7 +687,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=24"></script>
+    <script src="js/main.js?v=25"></script>
 </body>
 
 </html>

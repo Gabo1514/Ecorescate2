@@ -213,6 +213,8 @@ class AppEcoRescate {
         document.getElementById('registroEstudianteLocal').hidden = mostrarNube;
         if (!mostrarNube) document.getElementById('instruccionAccesoEstudiante').textContent =
             'Estás en el modo local de demostración. Usa un perfil de prueba de este navegador.';
+        const dniAula = document.getElementById('dniAulaEstudiante');
+        dniAula.addEventListener('input', () => { dniAula.value = dniAula.value.replace(/\D/g, '').slice(0, 8); });
         formAula.addEventListener('submit', event => {
             event.preventDefault();
             this.ingresarConCodigoAula();
@@ -536,8 +538,14 @@ class AppEcoRescate {
                 return;
             }
             if (storage.esSesionDocente()) await this.salirPanelDocente();
-            await storage.abrirAlumnoNube(codigo);
-            campo.value = '';
+            const identidad = {
+                dni: document.getElementById('dniAulaEstudiante').value.trim(),
+                nombre: document.getElementById('nombreAulaEstudiante').value.trim().replace(/\s+/g, ' '),
+                grado: Number(document.getElementById('gradoAulaEstudiante').value),
+                seccion: document.getElementById('seccionAulaEstudiante').value
+            };
+            await storage.abrirAlumnoNube(codigo, identidad);
+            boton.form.reset();
             estado.textContent = '';
             this.cerrarModal(this.modalRegistro);
             this.mostrarMenuPrincipal();

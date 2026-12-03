@@ -6,7 +6,7 @@ Videojuego sobre el cuidado del ambiente en Ica, Perú, para estudiantes de prim
 
 - [Jugar en GitHub Pages](https://gabo1514.github.io/Ecorescate2/web/). También puedes abrir `web/index.html` directamente en el navegador.
 - Pulsa **Probar sin registrarme** para conocer cualquiera de las seis misiones. La práctica usa los objetivos del primer nivel y el reloj no pone fin a la partida. Los intentos de práctica no cuentan para la nota, los premios ni el avance.
-- En la web, selecciona **Soy Estudiante** y pega el código individual que te entregó tu docente. Ese código da acceso a tu perfil. En el modo local de demostración puedes usar perfiles ficticios del navegador.
+- En la web, selecciona **Soy Estudiante** y escribe tu DNI, nombre, grado y sección junto con el código individual que te entregó tu docente. En el modo local de demostración puedes usar perfiles ficticios del navegador.
 - En un equipo compartido, abre el botón de perfil y elige **Cerrar sesión** para cambiar de estudiante. Si juegas en un celular, gíralo a horizontal para ver los retos con más espacio.
 
 ## Las seis misiones
@@ -55,13 +55,13 @@ where id = '00000000-0000-0000-0000-000000000000';
 
 ### Aula sincronizada
 
-Ejecuta una vez `supabase/01-aula-ecorescate.sql` en el editor SQL del proyecto Supabase. Desde la versión web, entra como docente. En **Accesos del aula**, registra un alias, grado y sección para cada estudiante. Guarda y entrega a cada estudiante su código individual. El código da acceso a ese perfil desde cualquier dispositivo.
+Aplica en orden `supabase/01-aula-ecorescate.sql` y `supabase/02-identidad-alumno.sql` en el editor SQL del proyecto Supabase. Desde la versión web, entra como docente. En **Accesos del aula**, registra un alias, grado y sección para cada estudiante. Guarda y entrega a cada estudiante su código individual. El código da acceso a ese perfil desde cualquier dispositivo.
 
-- El alumno entra con **Código de acceso del aula**. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
+- El alumno se identifica con DNI, nombre, grado y sección y entra con su código individual. El nombre debe coincidir con el que registró su docente. Al primer ingreso se vincula el DNI y Supabase rechaza otro nombre para ese mismo número. La base guarda una huella privada del DNI. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
 - El docente usa **Actualizar partidas del aula** y abre la ficha del alumno. La nota, el comentario y el estado archivado se guardan en Supabase.
 - El cuadro del aula muestra puestos de compañeros sin publicar sus nombres. Los puntajes provienen de las partidas registradas por el juego. La nota docente se guarda por separado.
 - Ante un fallo de red, conserva la pestaña y pulsa **Reintentar guardado**. Si otro equipo cambió el mismo perfil, el juego avisa y protege la revisión ya guardada.
-- El registro de demostración por DNI solo se ofrece en el servidor local. En la web, un DNI por sí solo no da acceso a ningún perfil. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, vuelve a entrar con el mismo código. La sesión docente se restablece al actualizar o cerrar la pestaña.
+- El acceso por DNI sin código solo se ofrece en el modo local de demostración. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, vuelve a entrar con el mismo código. La sesión docente se restablece al actualizar o cerrar la pestaña.
 
 ## Portal docente local
 
