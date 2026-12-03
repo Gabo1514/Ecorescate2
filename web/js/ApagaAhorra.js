@@ -15,6 +15,8 @@
 class ApagaAhorra extends MinijuegoBase {
     constructor(canvas, tipoId) {
         super(canvas, tipoId);
+        this.cargarSpritesEscena(['bombilla', 'monitor', 'televisor', 'ventilador',
+            'alumno-lee', 'alumno-escribe', 'alumno-camina']);
 
         // Constantes de dimensiones de aulas
         this.W_AULA = 296;
@@ -55,6 +57,11 @@ class ApagaAhorra extends MinijuegoBase {
 
     resumenPie() {
         return ['APAGADOS', String(this.apagadosTotales)];
+    }
+
+    aplicarPoderMision(duracion) {
+        this.congelarConsumo = Math.max(this.congelarConsumo, duracion);
+        return true;
     }
 
     pista() {
@@ -136,13 +143,15 @@ class ApagaAhorra extends MinijuegoBase {
                 aparato,
                 cargador,
                 ocupado: 0,
-                alumnos: []
+                entrada: 0,
+                salida: 0,
+                alumnos: 0
             });
         }
 
         // Iniciar con dos aulas ocupadas con clases
-        this.entrarAlumnos(this.ambientes[0]);
-        this.entrarAlumnos(this.ambientes[4]);
+        this.entrarAlumnos(this.ambientes[0], false);
+        this.entrarAlumnos(this.ambientes[4], false);
 
         // Y en un aula vacía se olvidaron la luz encendida para empezar con un acierto
         const aulaVacia = this.ambientes[1];
@@ -160,26 +169,11 @@ class ApagaAhorra extends MinijuegoBase {
         }
     }
 
-    entrarAlumnos(ambiente) {
-        // Duración de la clase entre 9 y 14 segundos
+    entrarAlumnos(ambiente, animar = true) {
         ambiente.ocupado = 10 + Math.random() * 4;
-        ambiente.alumnos = [];
-
-        // Generar 1 o 2 alumnos
-        const cantidad = 1 + (Math.random() < 0.65 ? 1 : 0);
-        const coloresPiel = ['#FAD4B2', '#F1BE96', '#D69465', '#B86F3E', '#FCE2C4'];
-        const coloresPelo = ['#2B2320', '#4A3728', '#8A4A25', '#1E1B18', '#63391A'];
-        const coloresPolo = ['#FFFFFF', '#E0F2FE', '#FEF3C7', '#FEE2E2', '#E0E7FF'];
-
-        for (let i = 0; i < cantidad; i++) {
-            ambiente.alumnos.push({
-                colorPiel: coloresPiel[Math.floor(Math.random() * coloresPiel.length)],
-                colorPelo: coloresPelo[Math.floor(Math.random() * coloresPelo.length)],
-                colorPolo: coloresPolo[Math.floor(Math.random() * coloresPolo.length)],
-                estiloPelo: Math.floor(Math.random() * 3),
-                parpadeo: Math.random() * 5
-            });
-        }
+        ambiente.entrada = animar && this.movimientoDecorativo ? .7 : 0;
+        ambiente.salida = 0;
+        ambiente.alumnos = Math.random() < .65 ? 2 : 1;
 
         // Al entrar los alumnos, encienden la luz de inmediato
         ambiente.foco.encendido = true;
@@ -220,7 +214,9 @@ class ApagaAhorra extends MinijuegoBase {
                 const necesarios = candidatos.filter(e => {
                     const actual = this.progresoRetos[e.tipo] || 0;
                     const reto = this.def.retos.find(r => r.clave === e.tipo);
-                    return reto && actual < reto.meta;
+                    const prioridad = this.def.retos.find(r => r.clave === 'PRIORIDAD');
+                    return (reto && actual < reto.meta)
+                        || (e.consumo >= .009 && prioridad && this.progresoRetos.PRIORIDAD < prioridad.meta);
                 });
 
                 const listaFinal = necesarios.length > 0 && Math.random() < 0.7 ? necesarios : candidatos;
@@ -287,15 +283,9 @@ class ApagaAhorra extends MinijuegoBase {
         const multiplicadorConsumo = 0.8 + (this.nivelNumero - 1) * 0.05;
 
         this.ambientes.forEach(a => {
-            // Descontar tiempo de permanencia de los alumnos
-            if (a.ocupado > 0) {
-                a.ocupado -= dt;
-                // Si la clase terminó justo en este fotograma, los alumnos se van y dejan todo prendido
-                if (a.ocupado <= 0) {
-                    a.ocupado = 0;
-                    a.alumnos = [];
-                }
-            }
+            a.entrada = Math.max(0, a.entrada - dt);
+            a.ocupado = Math.max(0, a.ocupado - dt);
+            a.salida = this.movimientoDecorativo && a.ocupado <= .7 ? a.ocupado : 0;
 
             // Giro del ventilador si está encendido
             if (a.aparato.encendido && a.aparato.tipo === 'VENTILADOR') {
@@ -333,7 +323,7 @@ class ApagaAhorra extends MinijuegoBase {
             this.puntaje += 35;
             this.racha += 2;
             this.crearChispas(bx, by, '#FBBF24', 28);
-            this.crearTextoFlotante('☀️ ¡ENERGÍA SOLAR LIMPIA! +35', bx, by - 20, '#F59E0B', 1.4);
+            this.crearTextoFlotante('¡ENERGÍA SOLAR LIMPIA! +35', bx, by - 20, '#F59E0B', 1.4);
             window.audioEco.poder();
             this.hablarMascota('¡Energía Solar de Ica! ¡Gasto congelado por 6s!');
             this.mensajeToast = { texto: '¡Eco-Batería Solar! +22% energía y gasto detenido por 6s.', esError: false, tiempo: 3.5 };
@@ -402,17 +392,18 @@ class ApagaAhorra extends MinijuegoBase {
             this.medidor = Math.min(1.0, this.medidor + bonificacion);
 
             this.acierto(14, tx, ty, 'CARGADOR');
+            if (window.audioEco && window.audioEco.interruptor) window.audioEco.interruptor();
             if (this.progresoRetos['APAGADOS'] !== undefined) {
                 this.progresoRetos['APAGADOS']++;
             }
 
             if (this.rachaApagados >= 2) {
-                this.crearTextoFlotante(`⚡ ¡SÚPER AHORRO x${this.rachaApagados}!`, tx, ty - 22, '#10B981', 1.2);
+                this.crearTextoFlotante(`¡SÚPER AHORRO x${this.rachaApagados}!`, tx, ty - 22, '#10B981', 1.2);
                 window.audioEco.moneda();
             }
 
             this.crearChispas(tx, ty + 10, '#38BDF8', 22);
-            this.mensajeToast = { texto: `¡Cargador desenchufado! 💡 ${pildoraEnergia}`, esError: false, tiempo: 3.5 };
+            this.mensajeToast = { texto: `¡Cargador desenchufado! Dato: ${pildoraEnergia}`, esError: false, tiempo: 3.5 };
             return;
         }
 
@@ -433,7 +424,10 @@ class ApagaAhorra extends MinijuegoBase {
         const bonoRapidez = Math.max(0, Math.round(6 - equipoTocado.desperdicio * 1.1));
         const puntosAcierto = 10 + bonoRapidez;
 
-        this.acierto(puntosAcierto, tx, ty, equipoTocado.tipo);
+        const prioridad = this.nivelNumero >= 5 && equipoTocado.consumo >= .009 && equipoTocado.desperdicio <= 6;
+        if (prioridad && this.progresoRetos.PRIORIDAD !== undefined) this.progresoRetos.PRIORIDAD++;
+        this.acierto(puntosAcierto + (prioridad ? 6 : 0), tx, ty, equipoTocado.tipo, prioridad ? '¡ALTO CONSUMO!' : null);
+        if (window.audioEco && window.audioEco.interruptor) window.audioEco.interruptor();
         if (this.progresoRetos['APAGADOS'] !== undefined) {
             this.progresoRetos['APAGADOS']++;
         }
@@ -443,14 +437,14 @@ class ApagaAhorra extends MinijuegoBase {
         this.medidor = Math.min(1.0, this.medidor + bonificacionReserva);
 
         if (this.rachaApagados >= 2) {
-            this.crearTextoFlotante(`⚡ ¡SÚPER AHORRO x${this.rachaApagados}! +15`, tx, ty - 22, '#10B981', 1.2);
+            this.crearTextoFlotante(`¡SÚPER AHORRO x${this.rachaApagados}! +15`, tx, ty - 22, '#10B981', 1.2);
             window.audioEco.moneda();
         }
 
         // Chispas de ahorro en el punto de contacto
         const colorChispa = equipoTocado.tipo === 'FOCO' ? '#FACC15' : '#38BDF8';
         this.crearChispas(tx, ty + 10, colorChispa, 20);
-        this.mensajeToast = { texto: `¡${equipoTocado.nombre.toUpperCase()} apagado a tiempo! 💡 ${pildoraEnergia}`, esError: false, tiempo: 3.5 };
+        this.mensajeToast = { texto: `¡${equipoTocado.nombre.toUpperCase()} apagado a tiempo! Dato: ${pildoraEnergia}`, esError: false, tiempo: 3.5 };
     }
 
     puntoEnRect(px, py, r, margen = 0) {
@@ -468,6 +462,7 @@ class ApagaAhorra extends MinijuegoBase {
 
         // 1. Cielo exterior de fondo
         this.dibujarCieloExterior(ctx, factorNoche);
+        this.dibujarPaisaje(ctx, this.ESC_X, this.ESC_Y, this.ESC_W, this.ESC_H, .9 - factorNoche * .43);
 
         // 2. Estructura exterior del colegio (techo, paredes y césped)
         this.dibujarEstructuraColegio(ctx);
@@ -522,12 +517,24 @@ class ApagaAhorra extends MinijuegoBase {
                 ctx.fill();
                 ctx.stroke();
 
-                // Icono
-                ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 20px "Segoe UI", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('☀️', 0, 1);
+                // Icono vectorial de Sol radiante
+                ctx.save();
+                ctx.rotate(b.tiempo * 0.8);
+                ctx.strokeStyle = '#FFFFFF';
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                for (let r = 0; r < 8; r++) {
+                    const ang = (r * Math.PI) / 4;
+                    ctx.beginPath();
+                    ctx.moveTo(Math.cos(ang) * 9, Math.sin(ang) * 9);
+                    ctx.lineTo(Math.cos(ang) * 14, Math.sin(ang) * 14);
+                    ctx.stroke();
+                }
+                ctx.fillStyle = '#FEF08A';
+                ctx.beginPath();
+                ctx.arc(0, 0, 6.5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
 
                 ctx.fillStyle = '#2A2340';
                 ctx.font = 'bold 11px "Segoe UI", sans-serif';
@@ -753,7 +760,61 @@ class ApagaAhorra extends MinijuegoBase {
             this.dibujarCargador(ctx, a.cargador);
         }
 
-        // 9. Cartel identificador del aula
+        if (this.nivelNumero <= 4) {
+            for (const equipo of [a.foco, a.aparato, a.cargador]) {
+                if (equipo?.encendido && (!hayAlumnos || equipo.tipo === 'CARGADOR')) {
+                    const { x: ex, y: ey, w: ew, h: eh } = equipo.zona;
+                    this.dibujarBotonAvisoApagar(ctx, ex + ew / 2, ey + eh / 2);
+                }
+            }
+        }
+
+        if (this.tiempoPoderMision > 0) {
+            for (const equipo of [a.foco, a.aparato, a.cargador]) {
+                if (!equipo.encendido || (hayAlumnos && equipo.tipo !== 'CARGADOR')) continue;
+                const { x: zx, y: zy, w: zw, h: zh } = equipo.zona;
+                ctx.save();
+                ctx.strokeStyle = '#FFE39B';
+                ctx.lineWidth = 2.6;
+                ctx.lineDashOffset = this.movimientoDecorativo ? -this.relojTotal * 20 : 0;
+                ctx.setLineDash([7, 4]);
+                ctx.beginPath(); ctx.roundRect(zx - 3, zy - 2, zw + 6, zh + 4, 9); ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // 9. Resaltado interactivo de equipo bajo el cursor
+        if (this.estado === 'JUGANDO') {
+            let zonaHover = null;
+            let colorHover = '#38BDF8';
+            if (a.cargador && a.cargador.encendido && this.puntoEnRect(this.ratonX, this.ratonY, a.cargador.zona, 8)) {
+                zonaHover = a.cargador.zona;
+            } else if (a.foco.encendido && this.puntoEnRect(this.ratonX, this.ratonY, a.foco.zona, 10)) {
+                zonaHover = a.foco.zona;
+                colorHover = hayAlumnos ? '#F59E0B' : '#38BDF8';
+            } else if (a.aparato && a.aparato.encendido && this.puntoEnRect(this.ratonX, this.ratonY, a.aparato.zona, 8)) {
+                zonaHover = a.aparato.zona;
+                colorHover = hayAlumnos ? '#F59E0B' : '#38BDF8';
+            }
+            if (zonaHover) {
+                ctx.save();
+                ctx.strokeStyle = colorHover;
+                ctx.lineWidth = 2.6;
+                ctx.setLineDash([5, 4]);
+                ctx.beginPath();
+                ctx.roundRect(zonaHover.x - 4, zonaHover.y - 4, zonaHover.w + 8, zonaHover.h + 8, 10);
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        if (this.nivelNumero >= 5 && a.aparato.encendido && !hayAlumnos
+            && a.aparato.consumo >= .009 && a.aparato.desperdicio <= 6) {
+            this.rotuloEscena(ctx, 'Alto consumo · ' + Math.ceil(6 - a.aparato.desperdicio) + ' s',
+                x + w - 142, y + 8, { ancho: 132, fondo: '#7C431C', letra: 12 });
+        }
+
+        // 10. Cartel identificador del aula
         this.dibujarCartelAula(ctx, a, x, y, w);
 
         // 10. Marco perimetral del aula
@@ -822,8 +883,8 @@ class ApagaAhorra extends MinijuegoBase {
             const py = y + 130;
 
             // Si hay alumnos en clase, dibujarlos detrás de la mesa
-            if (a.ocupado > 0 && i < a.alumnos.length) {
-                this.dibujarEstudianteSentado(ctx, px + 22, y + h - 14, a.alumnos[i], luzEncendida);
+            if (a.ocupado > 0 && !a.entrada && !a.salida && i < a.alumnos) {
+                this.dibujarEstudianteSentado(ctx, px + 24, y + h - 11, i, luzEncendida);
             }
 
             // Tablero de la carpeta escolar
@@ -841,7 +902,7 @@ class ApagaAhorra extends MinijuegoBase {
             ctx.fillRect(px + 37, py + 10, 5, 24);
 
             // Cuaderno abierto sobre la carpeta si hay alumnos
-            if (a.ocupado > 0 && i < a.alumnos.length) {
+            if (a.ocupado > 0 && !a.entrada && !a.salida && i < a.alumnos) {
                 ctx.fillStyle = '#FFFFFF';
                 ctx.strokeStyle = '#2A2340';
                 ctx.lineWidth = 1.2;
@@ -851,113 +912,29 @@ class ApagaAhorra extends MinijuegoBase {
                 ctx.stroke();
             }
         }
+        if (a.entrada || a.salida) {
+            const avance = a.entrada ? 1 - a.entrada / .7 : a.salida / .7;
+            for (let i = a.alumnos - 1; i >= 0; i--) {
+                const cx = x + 71 + (45 + i * 58) * avance;
+                const paso = this.movimientoDecorativo ? Math.sin(this.tiempoJuego * 30 + i * 2) : 0;
+                ctx.save();
+                ctx.globalAlpha = Math.min(1, avance * 4);
+                ctx.translate(cx, y + h - 10 - Math.abs(paso) * 3);
+                if (a.salida) ctx.scale(-1, 1);
+                ctx.rotate(paso * .08);
+                this.pintarSprite(ctx, 'alumno-camina', -28, -71, 56, 71);
+                ctx.restore();
+            }
+        }
     }
 
-    dibujarEstudianteSentado(ctx, cx, basePisoY, alumno, luzEncendida) {
+    dibujarEstudianteSentado(ctx, cx, basePisoY, indice, luzEncendida) {
+        const balanceo = this.movimientoDecorativo ? Math.sin(this.tiempoJuego * 3.4 + cx) : 0;
         ctx.save();
         ctx.translate(cx, basePisoY);
-
-        // Respiración suave
-        const respiracion = Math.sin(this.relojTotal * 4 + cx) * 1.5;
-
-        // Torso / Polo escolar con sombreado
-        const colorBasePolo = luzEncendida ? alumno.colorPolo : this.mezclarColor(alumno.colorPolo, '#0F172A', 0.5);
-        ctx.fillStyle = colorBasePolo;
-        ctx.strokeStyle = '#1E293B';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.roundRect(-10, -42 + respiracion, 20, 26, 5);
-        ctx.fill();
-        ctx.stroke();
-
-        // Cuello
-        ctx.fillStyle = alumno.colorPiel;
-        ctx.beginPath();
-        ctx.roundRect(-3, -46 + respiracion, 6, 6, 2);
-        ctx.fill();
-
-        // Cabeza con volumen y rubor
-        const gradPiel = ctx.createRadialGradient(1, -58 + respiracion, 2, 0, -56 + respiracion, 14);
-        gradPiel.addColorStop(0, '#FFE8D6');
-        gradPiel.addColorStop(0.8, alumno.colorPiel);
-        gradPiel.addColorStop(1, this.mezclarColor(alumno.colorPiel, '#78350F', 0.3));
-
-        ctx.fillStyle = gradPiel;
-        ctx.beginPath();
-        ctx.arc(0, -56 + respiracion, 13, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Rubor en mejillas
-        ctx.fillStyle = 'rgba(244, 63, 94, 0.28)';
-        ctx.beginPath();
-        ctx.arc(-6, -53 + respiracion, 3, 0, Math.PI * 2);
-        ctx.arc(6, -53 + respiracion, 3, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Cabello estilizado
-        ctx.fillStyle = alumno.colorPelo;
-        ctx.strokeStyle = '#1E293B';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        if (alumno.estiloPelo === 0) {
-            // Cabello corto redondeado con mechones
-            ctx.arc(0, -60 + respiracion, 13, Math.PI, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        } else if (alumno.estiloPelo === 1) {
-            // Coleta con lazo
-            ctx.arc(0, -60 + respiracion, 13, Math.PI * 0.9, Math.PI * 2.1);
-            ctx.fill();
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.arc(10, -52 + respiracion, 6, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        } else {
-            // Rizado
-            ctx.arc(-5, -62 + respiracion, 8, 0, Math.PI * 2);
-            ctx.arc(5, -62 + respiracion, 8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        }
-
-        // Ojos expresivos con destello de luz
-        const dibujarOjoEstudiante = (ox) => {
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.ellipse(ox, -56 + respiracion, 2.5, 3.2, 0, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#1E293B';
-            ctx.beginPath();
-            ctx.arc(ox + 0.5, -56 + respiracion, 1.8, 0, Math.PI * 2);
-            ctx.fill();
-
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(ox, -57 + respiracion, 0.8, 0, Math.PI * 2);
-            ctx.fill();
-        };
-
-        dibujarOjoEstudiante(-4);
-        dibujarOjoEstudiante(4);
-
-        // Sonrisa atenta
-        ctx.strokeStyle = '#1E293B';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.arc(0, -51 + respiracion, 3, 0.2, Math.PI - 0.2);
-        ctx.stroke();
-
-        // Brazos sobre la mesa con cuaderno
-        ctx.fillStyle = alumno.colorPiel;
-        ctx.beginPath();
-        ctx.roundRect(-12, -30 + respiracion, 6, 12, 3);
-        ctx.roundRect(6, -30 + respiracion, 6, 12, 3);
-        ctx.fill();
-        ctx.stroke();
-
+        ctx.rotate(balanceo * .034);
+        this.pintarSprite(ctx, indice === 0 ? 'alumno-escribe' : 'alumno-lee', -33, -84, 66, 84 - balanceo,
+            luzEncendida ? '' : 'brightness(.6)');
         ctx.restore();
     }
 
@@ -971,10 +948,19 @@ class ApagaAhorra extends MinijuegoBase {
             const parpadeo = Math.sin(this.relojTotal * 14) > 0;
             if (parpadeo) {
                 ctx.save();
-                ctx.fillStyle = '#EF4444';
-                ctx.font = 'bold 11px "Segoe UI", sans-serif';
+                ctx.fillStyle = '#FEF2F2';
+                ctx.strokeStyle = '#EF4444';
+                ctx.lineWidth = 1.6;
+                ctx.beginPath();
+                ctx.roundRect(cx - 28, cy - 33, 56, 16, 6);
+                ctx.fill();
+                ctx.stroke();
+
+                ctx.fillStyle = '#DC2626';
+                ctx.font = 'bold 10px "Segoe UI", sans-serif';
                 ctx.textAlign = 'center';
-                ctx.fillText('⚡ ¡Gasto!', cx, cy - 24);
+                ctx.textBaseline = 'middle';
+                ctx.fillText('¡Gasto!', cx, cy - 25);
                 ctx.restore();
             }
         }
@@ -1012,36 +998,43 @@ class ApagaAhorra extends MinijuegoBase {
             ctx.fill();
         }
 
-        // Bombilla de vidrio con volumen esférico
-        const gradFoco = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 14);
-        if (foco.encendido) {
-            gradFoco.addColorStop(0, '#FFFFFF');
-            gradFoco.addColorStop(0.4, '#FEF08A');
-            gradFoco.addColorStop(0.85, '#FACC15');
-            gradFoco.addColorStop(1, '#EAB308');
-        } else {
-            gradFoco.addColorStop(0, '#F1F5F9');
-            gradFoco.addColorStop(0.5, '#CBD5E1');
-            gradFoco.addColorStop(1, '#94A3B8');
-        }
+        const brilloFoco = foco.encendido
+            ? (this.movimientoDecorativo ? .96 + Math.sin(this.relojTotal * 4) * .07 : 1) : .64;
+        const focoIlustrado = this.pintarSprite(ctx, 'bombilla', cx - 17, cy - 31, 34, 49,
+            foco.encendido ? `brightness(${brilloFoco})` : 'grayscale(1) brightness(.66)');
+        if (!focoIlustrado) {
+            // Bombilla de vidrio con volumen esférico
+            const gradFoco = ctx.createRadialGradient(cx - 4, cy - 4, 2, cx, cy, 14);
+            if (foco.encendido) {
+                gradFoco.addColorStop(0, '#FFFFFF');
+                gradFoco.addColorStop(0.4, '#FEF08A');
+                gradFoco.addColorStop(0.85, '#FACC15');
+                gradFoco.addColorStop(1, '#EAB308');
+            } else {
+                gradFoco.addColorStop(0, '#F1F5F9');
+                gradFoco.addColorStop(0.5, '#CBD5E1');
+                gradFoco.addColorStop(1, '#94A3B8');
+            }
 
-        ctx.fillStyle = gradFoco;
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.arc(cx, cy, 14, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Filamento de tungsteno visible si está apagado
-        if (!foco.encendido) {
-            ctx.strokeStyle = '#64748B';
-            ctx.lineWidth = 1.4;
+            ctx.fillStyle = gradFoco;
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 2.2;
             ctx.beginPath();
-            ctx.moveTo(cx - 5, cy - 3);
-            ctx.lineTo(cx, cy - 8);
-            ctx.lineTo(cx + 5, cy - 3);
+            ctx.arc(cx, cy, 14, 0, Math.PI * 2);
+            ctx.fill();
             ctx.stroke();
+
+            // Filamento de tungsteno visible si está apagado
+            if (!foco.encendido) {
+                ctx.strokeStyle = '#64748B';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.moveTo(cx - 5, cy - 3);
+                ctx.lineTo(cx, cy - 8);
+                ctx.lineTo(cx + 5, cy - 3);
+                ctx.stroke();
+            }
+
         }
 
         // Aura interactiva al pasar el cursor (hover)
@@ -1056,10 +1049,52 @@ class ApagaAhorra extends MinijuegoBase {
         ctx.restore();
     }
 
+    dibujarEquipoIlustrado(ctx, equipo, mesa) {
+        const nombres = { TV: 'televisor', COMPUTADORA: 'monitor', VENTILADOR: 'ventilador' };
+        const nombre = nombres[equipo.tipo];
+        if (!this.spritesEscena[nombre]?.naturalWidth) return false;
+        const { x, y, w, h } = equipo.zona;
+        const encendido = equipo.encendido;
+        const filtro = encendido ? '' : 'saturate(.38) brightness(.49)';
+        ctx.save();
+
+        if (equipo.tipo === 'VENTILADOR') {
+            const alto = Math.min(h + 20, 112);
+            this.pintarSprite(ctx, nombre, x, y - 2, w, alto, filtro);
+            if (encendido) {
+                for (let i = 0; i < 3; i++) {
+                    const fase = i * 2 * Math.PI / 3 + equipo.giro;
+                    ctx.strokeStyle = '#B3E9FFD0'; ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(x + w / 2, y + alto * .42, 21, fase, fase + .83);
+                    ctx.stroke();
+                }
+            }
+        } else {
+            ctx.fillStyle = mesa;
+            ctx.beginPath(); ctx.roundRect(x, y + h - 2, w, 10, 3); ctx.fill();
+            ctx.fillRect(x + 6, y + h + 6, 6, 22);
+            ctx.fillRect(x + w - 12, y + h + 6, 6, 22);
+            this.pintarSprite(ctx, nombre, x - 2, y - 4, w + 4, h + 2, filtro);
+            if (encendido && this.movimientoDecorativo) {
+                const barrido = (this.relojTotal * 21) % 25;
+                const ancho = Math.min(w * .46, h * .62);
+                ctx.strokeStyle = '#DCFCFF84'; ctx.lineWidth = 1.8;
+                ctx.beginPath(); ctx.moveTo(x + (w - ancho) / 2, y + 16 + barrido);
+                ctx.lineTo(x + (w + ancho) / 2, y + 16 + barrido); ctx.stroke();
+            }
+        }
+
+        ctx.restore();
+        return true;
+    }
+
     dibujarAparato(ctx, aparato, luzEncendida) {
         const { x, y, w, h } = aparato.zona;
         const hover = aparato.encendido && this.puntoEnRect(this.ratonX, this.ratonY, aparato.zona, 6);
         const colorMueble = luzEncendida ? '#854D0E' : '#452A07';
+
+        if (this.dibujarEquipoIlustrado(ctx, aparato, colorMueble)) return;
 
         if (aparato.tipo === 'TV') {
             // Mesa de soporte del televisor
@@ -1347,11 +1382,11 @@ class ApagaAhorra extends MinijuegoBase {
 
         // Píldora derecha: Estado ("En clase" o "Vacío")
         const hayGente = a.ocupado > 0;
-        const textoEstado = hayGente ? 'En clase' : 'Vacío';
+        const textoEstado = a.salida ? 'Saliendo' : a.entrada ? 'Entrando' : hayGente ? 'En clase' : 'Vacío';
         const anchoEstado = ctx.measureText(textoEstado).width + 18;
         const estadoX = x + w - anchoEstado - 10;
 
-        ctx.fillStyle = hayGente ? '#16A34A' : '#64748B';
+        ctx.fillStyle = a.salida || a.entrada ? '#915717' : hayGente ? '#147B42' : '#64748B';
         ctx.beginPath();
         ctx.roundRect(estadoX, y + 8, anchoEstado, 22, 11);
         ctx.fill();

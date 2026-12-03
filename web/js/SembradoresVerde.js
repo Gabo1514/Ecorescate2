@@ -16,6 +16,7 @@
 class SembradoresVerde extends MinijuegoBase {
     constructor(canvas, tipoId) {
         super(canvas, tipoId);
+        this.cargarSpritesEscena(['brote', 'flor-rosa', 'flor-amarilla']);
 
         // Constantes del Biohuerto
         this.ANCHO_PARCELA = 150;
@@ -119,11 +120,17 @@ class SembradoresVerde extends MinijuegoBase {
     }
 
     textoControles() {
-        return 'Herramientas: Teclas 1, 2, 3 o pulsa los botones inferiores';
+        return 'Herramientas: Teclas 1, 2, 3 o pulsa los botones superiores';
     }
 
     resumenPie() {
         return ['COSECHA', String(this.plantasFlorecidasTotales)];
+    }
+
+    aplicarPoderMision() {
+        this.reservaRiego = 3;
+        this.medidor = Math.min(1, this.medidor + .08);
+        return true;
     }
 
     pista() {
@@ -153,6 +160,7 @@ class SembradoresVerde extends MinijuegoBase {
         this.herramientaActual = 'SEMILLA';
         this.plantasFlorecidasTotales = 0;
         this.proximaBasura = 6.0;
+        this.reservaRiego = 3;
 
         this.parcelas.forEach(p => {
             p.estado = 'VACIA';
@@ -185,9 +193,11 @@ class SembradoresVerde extends MinijuegoBase {
     }
 
     actualizar(dt) {
+        if (this.nivelNumero >= 5) this.reservaRiego = Math.min(3, this.reservaRiego + dt / 3.3);
         // Nivel de calor: desde nivel 5 el sol calienta más y el suelo se evapora más rápido
         const esNivelCalor = this.nivelNumero >= 5;
-        const tasaSecado = (esNivelCalor ? 0.065 : 0.045) * (1 + (this.nivelNumero - 1) * 0.04);
+        const tasaSecado = (esNivelCalor ? 0.065 : 0.045) * (1 + (this.nivelNumero - 1) * 0.04)
+            * (this.tiempoPoderMision > 0 ? .57 : 1);
 
         // 1. Temporizador de basura arrastrada por el viento
         this.proximaBasura -= dt;
@@ -329,9 +339,9 @@ class SembradoresVerde extends MinijuegoBase {
             this.nubeMagica = null;
             this.tiempoProximaNube = 22;
 
-            // Riega todas las parcelas que estén creciendo
+            // La lluvia ayuda a las plantas que necesitan agua.
             this.parcelas.forEach(p => {
-                if (p.estado === 'CRECIENDO') {
+                if (p.estado === 'CRECIENDO' && p.agua < this.LIMITE_HUMEDA) {
                     p.agua = 0.95;
                     p.riegoAnim = 1.0;
                     this.crearChispas(p.x + p.w / 2, p.y + p.h / 2, '#38BDF8', 12);
@@ -342,10 +352,10 @@ class SembradoresVerde extends MinijuegoBase {
             this.puntaje += 35;
             this.racha += 2;
             this.crearChispas(nx, ny, '#38BDF8', 30);
-            this.crearTextoFlotante('🌧️ ¡LLUVIA MÁGICA NUTRITIVA! +35', nx, ny - 20, '#38BDF8', 1.4);
+            this.crearTextoFlotante('¡LLUVIA MÁGICA NUTRITIVA! +35', nx, ny - 20, '#38BDF8', 1.4);
             window.audioEco.poder();
             this.hablarMascota('¡Lluvia Mágica! ¡Todas las plantitas florecen felices!');
-            this.mostrarToastInfo('¡Lluvia Mágica! Todas las plantas regadas a la perfección.');
+            this.mostrarToastInfo('La lluvia recuperó las parcelas que necesitaban agua.');
             return;
         }
 
@@ -405,8 +415,9 @@ class SembradoresVerde extends MinijuegoBase {
                     parcela.sinAgua = 0;
 
                     this.acierto(6, cx, cy - 8, 'SIEMBRA');
+                    if (window.audioEco && window.audioEco.sembrar) window.audioEco.sembrar();
                     this.crearChispas(cx, cy - 8, '#4ADE80', 16);
-                    this.mostrarToastInfo(`¡Siembra exitosa! 💡 ${pildoraHuerto}`);
+                    this.mostrarToastInfo(`¡Siembra exitosa! Dato: ${pildoraHuerto}`);
                 } else if (parcela.estado === 'CRECIENDO' && parcela.agua < this.LIMITE_HUMEDA) {
                     this.mostrarToastInfo('Esta planta necesita agua: usa Regar [2]');
                 } else {
@@ -417,17 +428,27 @@ class SembradoresVerde extends MinijuegoBase {
             }
             case 'REGADERA': {
                 if (parcela.estado === 'CRECIENDO') {
+                    if (this.nivelNumero >= 5) {
+                        if (this.reservaRiego < 1) {
+                            this.mostrarToastInfo('La regadera está vacía. Se recarga sola. Atiende primero la tierra agrietada.');
+                            return;
+                        }
+                        this.reservaRiego--;
+                    }
                     parcela.riegoAnim = 0.85;
 
                     // REGLA CLAVE: Solo regar si la tierra está seca (agua < LIMITE_HUMEDA)
                     if (parcela.agua < this.LIMITE_HUMEDA) {
-                        const bonoSed = parcela.agua < this.LIMITE_SED ? 10 : 6;
+                        const urgente = parcela.agua < this.LIMITE_SED;
+                        const bonoSed = urgente ? 10 : 6;
+                        if (urgente && this.progresoRetos.RIEGO_SECO !== undefined) this.progresoRetos.RIEGO_SECO++;
                         parcela.agua = 1.0;
                         parcela.sinAgua = 0;
 
                         this.acierto(bonoSed, cx, cy - 14, 'RIEGO');
+                        if (window.audioEco && window.audioEco.agua) window.audioEco.agua();
                         this.crearChispas(cx, cy - 10, '#38BDF8', 22);
-                        this.mostrarToastInfo(`¡Riego medido perfecto! 💡 ${pildoraHuerto}`);
+                        this.mostrarToastInfo(`¡Riego medido perfecto! Dato: ${pildoraHuerto}`);
                     } else {
                         // ERROR PEDAGÓGICO DE RIEGO EN EXCESO
                         this.registrarError('¡Demasiada agua! La tierra aún está húmeda. Regar de más asfixia las raíces.', 0.06);
@@ -464,6 +485,7 @@ class SembradoresVerde extends MinijuegoBase {
 
         // 1. Cielo y fondo natural del biohuerto
         this.dibujarFondoNaturaleza(ctx, esNivelCalor);
+        this.dibujarPaisaje(ctx, this.ESC_X, this.ESC_Y, this.ESC_W, this.ESC_H, .87);
 
         // 2. Sol dinámico y nubes
         this.dibujarSolYNubes(ctx, esNivelCalor);
@@ -472,13 +494,28 @@ class SembradoresVerde extends MinijuegoBase {
         this.dibujarLetreroBiohuerto(ctx);
 
         // 4. Dibujar las 12 parcelas agrícolas
-        this.parcelas.forEach(p => this.dibujarParcela(ctx, p));
+        this.parcelas.forEach(p => {
+            this.dibujarParcela(ctx, p);
+            if (this.tiempoPoderMision > 0 && p.estado === 'CRECIENDO' && !p.basura && p.agua < this.LIMITE_HUMEDA) {
+                ctx.save();
+                ctx.strokeStyle = p.agua < this.LIMITE_SED ? '#FFE680' : '#82CED6';
+                ctx.lineWidth = 2.5;
+                ctx.setLineDash([6, 3]);
+                ctx.lineDashOffset = this.movimientoDecorativo ? -this.relojTotal * 17 : 0;
+                ctx.beginPath();
+                ctx.roundRect(p.x + 3, p.y + 3, p.w - 6, p.h - 6, 9);
+                ctx.stroke();
+                ctx.restore();
+            }
+        });
 
         // 5. Bichitos polinizadores (mariposas y abejas en flores)
         this.dibujarFaunaBiohuerto(ctx);
 
         // 6. Barra inferior con las 3 herramientas
         this.dibujarBarraHerramientas(ctx);
+        if (this.nivelNumero >= 5) this.rotuloEscena(ctx,
+            'Regadera · ' + Math.floor(this.reservaRiego) + '/3', 614, 144, { ancho: 190 });
 
         // 7. Cursor flotante con la herramienta activa
         this.dibujarCursorHerramienta(ctx);
@@ -507,12 +544,25 @@ class SembradoresVerde extends MinijuegoBase {
                 ctx.fill();
                 ctx.stroke();
 
-                // Icono
+                // Icono vectorial de nube con gotitas de lluvia
+                ctx.save();
                 ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 20px "Segoe UI", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('🌧️', 0, 1);
+                ctx.beginPath();
+                ctx.arc(-5, -1, 6, 0, Math.PI * 2);
+                ctx.arc(3, -3, 7, 0, Math.PI * 2);
+                ctx.arc(8, 0, 5, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.fillRect(-6, 0, 14, 5);
+
+                // Tres gotitas celestes animadas
+                ctx.fillStyle = '#BAE6FD';
+                const caida = (n.tiempo * 14) % 6;
+                for (let g = -1; g <= 1; g++) {
+                    ctx.beginPath();
+                    ctx.arc(g * 6, 9 + ((caida + (g + 1) * 2) % 6), 2, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+                ctx.restore();
 
                 ctx.fillStyle = '#2A2340';
                 ctx.font = 'bold 11px "Segoe UI", sans-serif';
@@ -1101,15 +1151,30 @@ class SembradoresVerde extends MinijuegoBase {
             ctx.stroke();
         }
 
-        // Borde interactivo con aura luminosa al pasar el ratón (hover)
+        // Borde interactivo inteligente según la herramienta activa y el estado de la parcela
         if (hover) {
-            ctx.strokeStyle = '#34D399';
+            let colorHover = '#34D399';
+            let auraHover = 'rgba(52, 211, 153, 0.4)';
+            if (p.basura || p.estado === 'SECA') {
+                colorHover = '#10B981';
+                auraHover = 'rgba(16, 185, 129, 0.45)';
+            } else if (this.herramientaActual === 'REGADERA' && p.estado === 'CRECIENDO') {
+                if (p.agua >= this.LIMITE_HUMEDA) {
+                    colorHover = '#F59E0B'; // Precaución: aún húmeda
+                    auraHover = 'rgba(245, 158, 11, 0.4)';
+                } else {
+                    colorHover = '#38BDF8'; // Lista para regar
+                    auraHover = 'rgba(56, 189, 248, 0.45)';
+                }
+            }
+
+            ctx.strokeStyle = colorHover;
             ctx.lineWidth = 3;
             ctx.beginPath();
             ctx.roundRect(x - 1, y - 1, w + 2, h + 2, 9);
             ctx.stroke();
 
-            ctx.strokeStyle = 'rgba(52, 211, 153, 0.4)';
+            ctx.strokeStyle = auraHover;
             ctx.lineWidth = 6;
             ctx.stroke();
         } else {
@@ -1178,24 +1243,34 @@ class SembradoresVerde extends MinijuegoBase {
         // 7. Animación fluida de riego (regadera inclinada vertiendo agua)
         if (p.riegoAnim > 0) {
             ctx.save();
-            ctx.translate(cx - 32, y - 10);
-            ctx.rotate(0.35);
+            ctx.translate(cx - 38, y - 21);
+            ctx.rotate(.49 + (this.movimientoDecorativo ? Math.sin(p.riegoAnim * 16) * .12 : 0));
             this.dibujarIconoRegadera(ctx, 0, 0, 0.75);
             ctx.restore();
 
-            // Chorro y salpicaduras de gotitas celestes sobre la tierra
-            for (let i = 0; i < 6; i++) {
-                const avance = (p.riegoAnim * 3.8 + i * 0.18) % 1;
-                const gx = cx - 18 + i * 7 + Math.sin(avance * 5) * 3;
-                const gy = y + 8 + avance * 42;
-
-                const gradGota = ctx.createRadialGradient(gx - 1, gy - 1, 0.5, gx, gy, 3.5);
-                gradGota.addColorStop(0, '#BAE6FD');
-                gradGota.addColorStop(1, '#0284C7');
-                ctx.fillStyle = gradGota;
+            const progreso = this.movimientoDecorativo ? (1 - p.riegoAnim) * 3.5 : 0;
+            for (let i = 0; i < 12; i++) {
+                const avance = (progreso + i / 12) % 1;
+                const gx = cx - 20 + (38 + (i % 4) * 9) * avance;
+                const gy = y - 19 + 12 * avance + 55 * avance * avance;
+                ctx.strokeStyle = i % 2 ? '#F1FBFF' : '#58CCFF';
+                ctx.lineWidth = 2.5;
+                ctx.lineCap = 'round';
                 ctx.beginPath();
-                ctx.arc(gx, gy, 3, 0, Math.PI * 2);
-                ctx.fill();
+                ctx.moveTo(gx - 2.3, gy - 3 * avance);
+                ctx.lineTo(gx, gy);
+                ctx.stroke();
+            }
+            if (this.movimientoDecorativo) {
+                ctx.save();
+                const onda = (progreso * .45) % 1;
+                ctx.globalAlpha = .65 * (1 - onda);
+                ctx.strokeStyle = '#ACECFF';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(cx + 20, y + 46, 4 + onda * 29, 1 + onda * 6, 0, 0, 2 * Math.PI);
+                ctx.stroke();
+                ctx.restore();
             }
         }
 
@@ -1216,6 +1291,34 @@ class SembradoresVerde extends MinijuegoBase {
         ctx.beginPath();
         ctx.ellipse(cx, base, 18, 7, 0, 0, Math.PI * 2);
         ctx.fill();
+
+        const alturaBrote = esSeca ? 47 : 18 + 49 * crecimiento;
+        const viento = this.movimientoDecorativo ? Math.sin(this.relojTotal * 2.25 + cx * .017) * .073 : 0;
+        ctx.save();
+        ctx.translate(cx, base + 3);
+        ctx.rotate(esSeca ? -.23 : viento);
+        const tieneBrote = this.pintarSprite(ctx, 'brote', -42, -alturaBrote, 84, alturaBrote,
+            esSeca ? 'sepia(.89) saturate(.86) brightness(.68)' : '');
+        if (tieneBrote && colorFlor) {
+            const nombre = cx % 3 > 1 ? 'flor-amarilla' : 'flor-rosa';
+            const balanceo = this.movimientoDecorativo ? Math.sin(this.relojTotal * 3 + cx) * 3 : 0;
+            this.pintarSprite(ctx, nombre, -24 + balanceo, -86, 48, 46);
+            if (this.movimientoDecorativo) {
+                ctx.fillStyle = '#FFE892';
+                for (let i = 0; i < 4; i++) {
+                    const fase = (this.relojTotal * .9 + i / 4) % 1;
+                    ctx.globalAlpha = 1 - fase;
+                    ctx.beginPath();
+                    ctx.arc(Math.sin(fase * 6 + i) * (4 + fase * 22), -63 - fase * 15, 1.65, 0, Math.PI * 2);
+                    ctx.fill();
+                }
+            }
+        }
+        ctx.restore();
+        if (tieneBrote) {
+            ctx.restore();
+            return;
+        }
 
         // 2. Etapa de brote temprano (germinación < 0.2)
         if (crecimiento < 0.2 && !esSeca) {

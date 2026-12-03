@@ -1,45 +1,76 @@
 # Operación EcoRescate
-> Videojuego educativo interactivo sobre el cuidado y preservación del medio ambiente en la provincia de Ica, Perú. Diseñado para estudiantes de educación primaria (6 a 12 años).
 
----
+Videojuego sobre el cuidado del ambiente en Ica, Perú, para estudiantes de primaria.
 
-## ¿Cómo Jugar Online Gratis en GitHub Pages?
+## Cómo entrar
 
-1. Sube este repositorio a tu cuenta de **GitHub**.
-2. En tu repositorio, ve a **Settings** (Configuración) > **Pages** (en el menú lateral izquierdo).
-3. En **Branch**, selecciona `main` (o `master`) y la carpeta `/ (root)`.
-4. Haz clic en **Save** (Guardar).
-5. En 1 o 2 minutos, GitHub te dará un enlace como:
-   `https://tu-usuario.github.io/tu-repositorio/`
+- [Jugar en GitHub Pages](https://gabo1514.github.io/Ecorescate2/web/). También puedes abrir `web/index.html` directamente en el navegador.
+- Pulsa **Probar sin registrarme** para conocer cualquiera de las seis misiones. La práctica usa los objetivos del primer nivel y el reloj no pone fin a la partida. Los intentos de práctica no cuentan para la nota, los premios ni el avance.
+- Selecciona **Soy Estudiante** y escribe un DNI de ocho cifras, nombre y apellido, grado y sección. En el mismo navegador, vuelve a ingresar con ese DNI para recuperar el progreso. Puedes usar **Alumnos guardados en este equipo** para rellenar el formulario.
+- En un equipo compartido, abre el botón de perfil y elige **Cerrar sesión** para cambiar de estudiante. Si juegas en un celular, gíralo a horizontal para ver los retos con más espacio.
 
----
+## Las seis misiones
 
-## ¿Cómo Ejecutar Localmente?
+Cada misión tiene 12 niveles que se desbloquean en orden. Hay 72 niveles en total y puedes ganar hasta 216 estrellas, 36 por misión. En el menú pulsa **¡A jugar!** para abrir el mapa. Antes de jugar o reintentar, revisa los retos y los criterios de estrellas. La opción **Siguiente nivel** presenta los retos del nivel que se acaba de desbloquear. Desde el menú, **Continuar** abre el siguiente nivel disponible de la última misión que completaste o intentaste.
 
-El juego está desarrollado en **HTML5 Canvas, Vanilla JavaScript y Web Audio API procedural**, por lo que **no requiere instalar Node.js, librerías externas ni servidores complejos**:
+Usa **Pausar** o pulsa **P** o **Esc** para detener la partida. La barra superior también te lleva a **Niveles** o al **Menú principal**. Al terminar, verás cuánto lograste, una acción que puedes aplicar en la vida diaria y el próximo reto si lo desbloqueaste.
 
-* **Opción 1 (Navegador directo):** Abre el archivo `web/index.html` directamente en tu navegador web (Google Chrome, Microsoft Edge, Mozilla Firefox o Safari).
-* **Opción 2 (Con Live Server en VS Code):** Haz clic derecho sobre `web/index.html` y selecciona **"Open with Live Server"**.
-* **Opción 3 (Versión de Escritorio Java):** Haz doble clic en el archivo `EcoRescate.jar` o ejecútalo con `java -jar EcoRescate.jar`.
+- **Limpieza Monstruosa.** Muévete con las flechas, WASD o un toque en el suelo. Recoge residuos y quédate quieto frente al tacho del primer residuo de tu mochila para depositarlo. En los retos por vueltas, lleva plástico, papel y metal para completar una vuelta. Si se llena la barra de invasión pierdes una vida. El Residuo Dorado da 25 puntos y activa un multiplicador. Puedes recoger Eco-Burbujas al pasar por ellas y también con clic o toque.
+- **Guardián del Agua.** Cierra caños con fugas o desatendidos. Deja abiertos los que alguien está usando. Las fugas urgentes aparecen desde el nivel 5. Para que cuenten para ese reto, ciérralas con dos toques antes de que acabe el aviso de seis segundos.
+- **Apaga y Ahorra.** Apaga equipos de aulas vacías y desconecta cargadores que están solos. Del nivel 1 al 4, los botones rojos señalan dónde tocar. Cuando veas el aviso de alto consumo, atiende ese equipo primero para sumar al reto.
+- **Sembradores del Verde.** Usa **1** para sembrar, **2** para regar y **3** para limpiar. A partir del nivel 5, la regadera tiene tres cargas que se recuperan con el tiempo. Prioriza las parcelas agrietadas para que los cultivos lleguen a florecer.
+- **Marea de Paracas.** Cambia de carril con las flechas arriba y abajo, W y S o tocando el agua. Recoge residuos, deja espacio a los lobos marinos y lleva la carga al punto verde. Los residuos cuentan para el objetivo cuando los entregas.
+- **El baile del polen.** Repite las paradas con toques o con los números de las flores. Termina en otra flor de la misma especie que la primera. Pulsa R o **Ver ruta otra vez** para repasar. Desde el nivel 4, repasar consume tres segundos.
 
----
+El **Desafío del Saber** aparece al superar los niveles 3, 6, 9, 10 y 12. Las preguntas tratan sobre el cuidado del ambiente y algunas se relacionan con Ica. Cada acierto da 30 puntos y 10 EcoMonedas. La explicación aparece después de responder.
 
-## Los 4 Minijuegos Educativos (40 Niveles)
+## Poderes de las misiones
 
-1. **Limpieza Monstruosa (La Plaza de Armas de Ica):**
-   Clasifica botellas plásticas, cajas de cartón y latas de metal en sus respectivos tachos de reciclaje. Esquiva el lodo tóxico contaminante.
-2. **Guardián del Agua (Lavaderos Escolares):**
-   Cierra caños desatendidos, goteos y grifos abiertos durante el cepillado de dientes para ahorrar miles de litros de agua en la región desértica de Ica.
-3. **Apaga y Ahorra (Aulas y Pabellones):**
-   Apaga focos y equipos en aulas desocupadas y desconecta cargadores solos para combatir el consumo fantasma de energía eléctrica.
-4. **Sembradores del Verde (El Biohuerto Escolar):**
-   Siembra semillas, aplica riego inteligente (únicamente cuando la tierra esté seca para no asfixiar las raíces) y cosecha hortalizas y flores frescas.
+Prueba el poder al comenzar cada misión en el nivel 1. En los niveles siguientes, haz aciertos para cargarlo. Cuando el indicador diga **Listo**, pulsa **E** o toca **Activar poder**. La barra muestra lo que queda del efecto.
 
----
+- **Imán reciclador.** Atrae los residuos cercanos y te permite correr más rápido.
+- **Radar de fugas.** Señala qué caños desperdician agua y reduce la pérdida del tanque.
+- **Escudo solar.** Pausa la pérdida de energía y resalta los equipos encendidos que puedes apagar.
+- **Regadera de rocío.** Recarga la regadera, retrasa el secado de las parcelas y marca las plantas que necesitan agua.
+- **Remo de marea.** Suaviza la corriente y te ayuda a cambiar de carril más rápido.
+- **Sendero de polen.** Vuelve a mostrar el recorrido con el reloj detenido. En niveles avanzados, tú eliges la flor hermana al final.
 
-## Características y Gamificación
+## Progreso y premios
 
-* **Tienda de Personalización:** Desbloquea y equipa 8 accesorios (gorras, lentes, audífonos, sombrero iqueño, capa de héroe, corona de laurel, visera) y 6 colores de polo escolar con tus EcoMonedas.
-* **14 Medallas Coleccionables:** Reconocimientos al ahorro de agua, velocidad de reciclaje, siembra óptima y conocimiento ecológico.
-* **Desafío del Saber:** Preguntas pedagógicas contextualizadas sobre la geografía, fauna (como el huerequeque) y recursos hídricos de Ica.
-* **Modo Eco-Frenesí y Eco-Burbujas:** Multiplicadores dobles de puntos, burbujas de bonificación y retroalimentación visual dinámica.
+- **Mi Pasaporte de Ica.** Supera un nivel evaluado en cada misión para ganar su sello. Puedes usar los sellos para abrir los mapas de niveles.
+- **Tienda del colegio.** Usa **Probar** para ver cualquier accesorio o color de polo en tu avatar. Después puedes **Canjear** con EcoMonedas o **Equipar** lo que ya tienes. Los accesorios aparecen en orden de precio.
+- **Mis medallas.** Consulta la meta más cercana, el avance de cada medalla y los filtros **Ganadas** y **Por ganar**.
+- **Cuadro del salón.** Consulta tu puesto por grado y sección. El orden usa primero las estrellas y después la suma de los mejores puntajes de cada nivel.
+- **Nuestra ayuda a Ica.** Revisa los resultados simulados de tus seis misiones, lee una acción que puedes aplicar fuera del juego o vuelve a jugar desde la misma vista.
+
+## Acceso docente con Supabase
+
+Fuera del servidor local, **Soy Docente** usa el correo y la contraseña de una cuenta de Supabase Auth. La cuenta debe tener el atributo administrativo `rol: docente` en sus metadatos de aplicación. En la primera prueba, crea la cuenta en **Authentication → Users**, confirma el correo y copia el identificador del usuario. En el editor SQL, reemplaza el identificador del ejemplo por el de esa cuenta.
+
+```sql
+update auth.users
+set raw_app_meta_data = coalesce(raw_app_meta_data, '{}'::jsonb) || '{"rol":"docente"}'::jsonb
+where id = '00000000-0000-0000-0000-000000000000';
+```
+
+Esta integración cambia el acceso. Las partidas, notas y comentarios todavía se consultan desde el navegador donde se guardaron. La base compartida de aulas y partidas requiere una integración adicional. Al actualizar o cerrar la pestaña se debe iniciar sesión otra vez.
+
+## Portal docente local
+
+El portal usa un servidor local para validar el usuario y la contraseña que configura el administrador del equipo. GitHub Pages ofrece la versión para jugar. Para usar el portal en un equipo de aula autorizado, el administrador debe ejecutar `servidor-docente.cjs` con Node.js y definir `ECORESCATE_DOCENTE_USUARIO` y `ECORESCATE_DOCENTE_CLAVE` en el entorno del proceso. La clave admite de 12 a 256 caracteres. `ECORESCATE_PUERTO` es opcional y el puerto predeterminado es 8080. Desde la carpeta raíz, ejecuta `node servidor-docente.cjs` y abre `http://127.0.0.1:8080/web/`.
+
+El servidor acepta conexiones del mismo equipo. El progreso, las notas y los perfiles siguen en el almacenamiento del navegador y se asocian a la dirección que se abre. Si cambias de navegador, de equipo, de dominio o de puerto, verás los perfiles guardados en ese otro entorno. Para evaluación escolar, usa un equipo administrado por el colegio.
+
+Pulsa **Docente** e ingresa las credenciales indicadas por el administrador. Al tercer intento fallido, espera 30 segundos. Para cambiar las credenciales, el administrador actualiza la configuración del servidor y lo reinicia. **Ver Juegos** abre el menú. **Cerrar sesión** limpia el panel y cierra el acceso a la ficha y a los reportes.
+
+- **Nota del juego.** Va de 1 a 20 y se calcula al finalizar una partida a partir de los retos, aciertos, errores, tiempo y, cuando se presenta, el Desafío del Saber. Los niveles abandonados antes de terminar quedan fuera del cálculo.
+- **Aprendizaje por misión.** Consulta cuántos estudiantes del grupo seleccionado jugaron y cuántos superaron un nivel. Abre **Qué observar en clase** para ver una conducta y una pregunta de conversación. Los indicadores de impacto corresponden a la simulación del juego.
+- **Ficha y retroalimentación.** Abre una partida reciente para revisar el resultado, los retos logrados frente a sus metas y, cuando se responde el Desafío del Saber, la pregunta y las respuestas. Las partidas anteriores a esta mejora conservan sus resultados. Puedes guardar un comentario aunque todavía no asignes una nota. El estudiante ve el comentario al volver al menú con su perfil.
+- **Nota docente.** Asigna un número entero de 1 a 20 para establecer la nota vigente. Mientras no exista una nota docente, se usa el promedio de las partidas evaluadas.
+- **Filtros.** Los indicadores y las descargas siguen los filtros por grado, sección, búsqueda y estado de evaluación. Marca **Con partidas y sin nota docente** para ubicar las evaluaciones pendientes. Usa **Archivar perfil** desde la ficha y **Mostrar perfiles archivados** para encontrarlo y restaurarlo.
+- **Descargar Excel.** Genera `ecorescate_reporte_docente_AAAA-MM-DD.xlsx` con las hojas Indicadores, Alumnos y Partidas. La hoja Partidas incluye los retos y las respuestas disponibles.
+- **Exportar CSV.** Genera `ecorescate_resumen_docente_AAAA-MM-DD.csv`, con una fila por alumno del filtro actual. Las fechas del panel y los reportes se muestran en hora de Lima.
+
+## Versión Java
+
+La edición de escritorio se encuentra en `EcoRescate_Optimizado`. Se puede abrir con `java -jar EcoRescate_Optimizado/EcoRescate.jar`.

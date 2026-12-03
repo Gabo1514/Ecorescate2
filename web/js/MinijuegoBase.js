@@ -11,6 +11,26 @@ class MinijuegoBase {
         this.ctx = canvas.getContext('2d');
         this.tipoId = tipoJuegoId;
         this.tipo = JUEGOS[tipoJuegoId];
+        this.practica = false;
+        this.movimientoDecorativo = !window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const panel = document.getElementById('panelPoder');
+        this.uiPoder = {
+            panel, boton: document.getElementById('btnPoderEco'),
+            titulo: document.getElementById('nombrePoderEco'), efecto: document.getElementById('efectoPoderEco'),
+            etiqueta: document.getElementById('estadoPoderEco'), carga: document.getElementById('cargaPoderEco')
+        };
+        this.uiPoder.titulo.textContent = this.tipo.poder.nombre;
+        this.uiPoder.efecto.textContent = this.tipo.poder.efecto;
+        this.uiPoder.panel.style.setProperty('--tono-poder', this.tipo.poder.color);
+        this._estadoPoderMostrado = '';
+        this.uiPausa = {
+            boton: document.getElementById('btnPausaPartida'), texto: document.getElementById('textoPausaPartida'),
+            pausa: document.getElementById('iconoPausaPartida'), seguir: document.getElementById('iconoSeguirPartida')
+        };
+        this.botonPractica = document.getElementById('btnAccionPractica');
+        this.spritesEscena = {};
+        this.paisaje = new Image();
+        this.paisaje.src = `assets/escena-${tipoJuegoId.toLowerCase()}.webp`;
 
         // Dimensiones lógicas virtuales
         this.ANCHO = 1000;
@@ -127,7 +147,7 @@ class MinijuegoBase {
 
         const canvas = this.canvas;
         this._onPointerDown = (e) => {
-            if (this.estado === 'DETENIDO') return;
+            if (this.estado === 'DETENIDO' || e.repeat) return;
             this.esDispositivoTactil = e.pointerType === 'touch';
             const { x, y } = this.pantallaALienzo(e.clientX, e.clientY);
             this.manejarPresionar(x, y);
@@ -153,14 +173,62 @@ class MinijuegoBase {
         canvas.addEventListener('pointerup', this._onPointerUp);
 
         this._onKeyDown = (e) => {
-            if (this.estado === 'DETENIDO') return;
+            if (this.estado === 'DETENIDO' || e.altKey || e.ctrlKey || e.metaKey) return;
+            if (e.repeat && ['Enter', 'Space', 'Escape', 'KeyP'].includes(e.code)) return;
             this.teclasPresionadas[e.code] = true;
-            if (e.code === 'KeyP') {
-                this.alternarPausa();
+
+            if (e.code === 'KeyP' || e.code === 'Escape') {
+                if (this.modalDatoActivo) {
+                    this.cerrarDatoCurioso();
+                } else {
+                    this.alternarPausa();
+                }
                 return;
             }
+
+            if (e.code === 'Enter' || e.code === 'Space') {
+                if (e.target instanceof Element && e.target.closest('.controles-partida button')) return;
+                if (this.estado === 'INTRO') {
+                    e.preventDefault();
+                    this.iniciarPartida();
+                    return;
+                }
+                if (this.modalDatoActivo) {
+                    e.preventDefault();
+                    this.cerrarDatoCurioso();
+                    return;
+                }
+                if (this.estado === 'PREGUNTA' && this.mostrarExplicacionPregunta) {
+                    e.preventDefault();
+                    this.continuarDespuesDePregunta();
+                    return;
+                }
+                if (this.estado === 'FIN') {
+                    e.preventDefault();
+                    const maxNiv = this.tipo && this.tipo.niveles ? this.tipo.niveles.length : 12;
+                    if (!this.practica && this.gano && this.nivelNumero < maxNiv) {
+                        this.cargarNivel(this.nivelNumero + 1);
+                    } else {
+                        this.cargarNivel(this.nivelNumero);
+                    }
+                    return;
+                }
+            }
+
+            if (this.estado === 'PREGUNTA' && !this.mostrarExplicacionPregunta) {
+                if (e.code === 'Digit1' || e.code === 'Numpad1' || e.code === 'KeyA') this.responderPregunta(0);
+                else if (e.code === 'Digit2' || e.code === 'Numpad2' || e.code === 'KeyB') this.responderPregunta(1);
+                else if (e.code === 'Digit3' || e.code === 'Numpad3' || e.code === 'KeyC') this.responderPregunta(2);
+                return;
+            }
+
             if (this.estado === 'JUGANDO') {
-                this.alTeclaPresionada(e.code);
+                if (e.code === 'KeyE') {
+                    if (!e.repeat) this.activarPoderMision();
+                    e.preventDefault();
+                    return;
+                }
+                if (this.alTeclaPresionada(e.code, e.repeat)) e.preventDefault();
             }
         };
         window.addEventListener('keydown', this._onKeyDown);
@@ -173,12 +241,15 @@ class MinijuegoBase {
             }
         };
         window.addEventListener('keyup', this._onKeyUp);
+        this._onPoder = () => this.activarPoderMision();
+        this.uiPoder.boton.addEventListener('click', this._onPoder);
     }
 
     desvincularEventos() {
         if (this._onResize) window.removeEventListener('resize', this._onResize);
         if (this._onKeyDown) window.removeEventListener('keydown', this._onKeyDown);
         if (this._onKeyUp) window.removeEventListener('keyup', this._onKeyUp);
+        this.uiPoder.boton.removeEventListener('click', this._onPoder);
         if (this.canvas) {
             if (this._onPointerDown) this.canvas.removeEventListener('pointerdown', this._onPointerDown);
             if (this._onPointerMove) this.canvas.removeEventListener('pointermove', this._onPointerMove);
@@ -187,13 +258,16 @@ class MinijuegoBase {
     }
 
     cargarNivel(numero) {
-        this.nivelNumero = Math.max(1, Math.min(10, numero));
+        const maxNivel = (this.tipo && this.tipo.niveles) ? this.tipo.niveles.length : 12;
+        this.nivelNumero = Math.max(1, Math.min(maxNivel, numero));
         this.def = this.tipo.niveles[this.nivelNumero - 1];
         this.tiempoLimite = this.def.tiempo;
         this.tiempoJuego = 0;
         this.progresoRetos = {};
+        this.totalRetos = 0;
         this.def.retos.forEach(r => {
             this.progresoRetos[r.clave] = 0;
+            this.totalRetos += (Number(r.meta) || 0);
         });
 
         // Configurar dato curioso para este nivel
@@ -209,11 +283,15 @@ class MinijuegoBase {
         this.racha = 0;
         this.mejorCombo = 1;
         this.medidor = 1.0;
+        this.cargaPoder = this.nivelNumero === 1 ? this.tipo.poder.meta : 0;
+        this.tiempoPoderMision = 0;
+        this._estadoPoderMostrado = '';
         this.gano = false;
         this.motivoFin = '';
         this.estrellasNivel = 0;
         this.notaNivel = 0;
         this.recompensa = null;
+        this.recordNivel = false;
         this.mensajeToast = null;
         this.palabraCombo = null;
         this.confetiParticulas = [];
@@ -227,12 +305,14 @@ class MinijuegoBase {
         this.tiempoEnVictoria = 0;
         this.estrellasSonadas = [false, false, false];
         this._avisoPocoTiempo = false;
+        this._ultimoTickUrgencia = -1;
         this.preguntaActiva = null;
         this.respuestaSeleccionada = -1;
         this.mostrarExplicacionPregunta = false;
 
         this.reiniciar();
         this.estado = 'INTRO';
+        this.actualizarPanelPoder();
         window.audioEco.nivel();
     }
 
@@ -247,6 +327,7 @@ class MinijuegoBase {
     alternarPausa() {
         if (this.estado === 'JUGANDO') {
             this.estado = 'PAUSA';
+            this.teclasPresionadas = {};
             window.audioEco.detenerMusica();
         } else if (this.estado === 'PAUSA') {
             this.estado = 'JUGANDO';
@@ -274,7 +355,9 @@ class MinijuegoBase {
     }
 
     detener() {
+        this.limpiarAvisos();
         this.estado = 'DETENIDO';
+        this.actualizarPanelPoder();
         if (this.animId) {
             cancelAnimationFrame(this.animId);
             this.animId = null;
@@ -341,7 +424,8 @@ class MinijuegoBase {
 
         // Si estamos jugando, correr tiempo y reglas
         if (this.estado === 'JUGANDO') {
-            this.tiempoJuego += dt;
+            if (this.correReloj()) this.tiempoJuego += dt;
+            this.tiempoPoderMision = Math.max(0, this.tiempoPoderMision - dt);
 
             // Actualizar modo Eco-Frenesí
             if (this.frenesiActivo) {
@@ -356,7 +440,7 @@ class MinijuegoBase {
 
             // Generar Eco-Burbujas flotantes de recompensa periódicas
             this.siguienteBurbuja -= dt;
-            if (this.siguienteBurbuja <= 0 && this.ecoBurbujas.length < 2) {
+            if (this.tipo.burbujas !== false && this.siguienteBurbuja <= 0 && this.ecoBurbujas.length < 2) {
                 this.spawnEcoBurbuja();
                 this.siguienteBurbuja = 14 + Math.random() * 8;
             }
@@ -375,13 +459,18 @@ class MinijuegoBase {
             }
 
             // Aviso oportuno de poco tiempo restante
-            if (this.tiempoLimite - this.tiempoJuego <= 16 && !this._avisoPocoTiempo) {
+            const restanteSeg = this.practica ? Infinity : Math.ceil(this.tiempoLimite - this.tiempoJuego);
+            if (restanteSeg <= 16 && !this._avisoPocoTiempo) {
                 this._avisoPocoTiempo = true;
                 this.hablarMascota('¡Quedan pocos segundos! ¡Rápido!');
             }
+            if (restanteSeg > 0 && restanteSeg <= 5 && restanteSeg !== this._ultimoTickUrgencia) {
+                this._ultimoTickUrgencia = restanteSeg;
+                if (window.audioEco && window.audioEco.tictac) window.audioEco.tictac();
+            }
 
             // Revisar tiempo agotado
-            if (this.tiempoJuego >= this.tiempoLimite) {
+            if (!this.practica && this.tiempoJuego >= this.tiempoLimite) {
                 this.terminarNivel(false, '¡Se agotó el tiempo!');
                 return;
             }
@@ -396,6 +485,7 @@ class MinijuegoBase {
             if (!this.datoMostrado && this.tiempoJuego >= this.datoPendiente) {
                 this.datoMostrado = true;
                 this.mostrarDatoCurioso();
+                return;
             }
 
             // Revisar cumplimiento de retos
@@ -434,7 +524,7 @@ class MinijuegoBase {
     }
 
     spawnEcoBurbuja() {
-        const tipos = ['TIEMPO', 'MONEDAS', 'FRENESI'];
+        const tipos = this.practica ? ['FRENESI'] : ['TIEMPO', 'MONEDAS', 'FRENESI'];
         const tipo = tipos[Math.floor(Math.random() * tipos.length)];
         const radio = 25;
         const ladoIzquierdo = Math.random() < 0.5;
@@ -470,7 +560,7 @@ class MinijuegoBase {
             this.hablarMascota('¡+7 segundos de tiempo extra!');
         } else if (b.tipo === 'MONEDAS') {
             this.puntaje += 40;
-            const perfil = window.storageEco.obtenerPerfil();
+            const perfil = this.practica ? null : window.storageEco.obtenerPerfil();
             if (perfil) {
                 perfil.monedas = (perfil.monedas || 0) + 15;
                 window.storageEco.guardarPerfiles();
@@ -526,6 +616,7 @@ class MinijuegoBase {
         const puntosGanados = ptsBase * multiplicador;
         this.puntaje += puntosGanados;
         this.aciertos += cantidad;
+        if (!this.tiempoPoderMision) this.cargaPoder = Math.min(this.tipo.poder.meta, this.cargaPoder + cantidad);
 
         // Avanzar reto si corresponde
         if (claveReto && this.progresoRetos[claveReto] !== undefined) {
@@ -555,10 +646,10 @@ class MinijuegoBase {
 
         if (this.racha >= 2) {
             let texto = '¡BUENA ESA!';
-            if (this.racha >= 8) texto = '¡IMPARABLE PLANETARIO! 🔥👑';
-            else if (this.racha >= 6) texto = '¡SÚPER HÉROE! 🚀';
-            else if (this.racha >= 4) texto = '¡ECO-CRACK! 🌟';
-            else if (this.racha >= 3) texto = '¡GENIAL! ⭐';
+            if (this.racha >= 8) texto = '¡IMPARABLE PLANETARIO!';
+            else if (this.racha >= 6) texto = '¡SÚPER HÉROE!';
+            else if (this.racha >= 4) texto = '¡ECO-CRACK!';
+            else if (this.racha >= 3) texto = '¡GENIAL!';
 
             this.palabraCombo = {
                 texto: `${texto} ×${multiplicador}`,
@@ -609,6 +700,17 @@ class MinijuegoBase {
         this.motivoFin = motivo;
         window.audioEco.detenerMusica();
 
+        if (this.practica) {
+            if (ganado) {
+                window.audioEco.victoria();
+                this.crearConfeti(55);
+            } else {
+                window.audioEco.derrota();
+            }
+            this.finalizarPartida();
+            return;
+        }
+
         if (ganado) {
             this.estrellasNivel = calcularEstrellas(this.def, true, this.errores, this.tiempoJuego);
             this.notaNivel = (typeof calcularNotaVigesimal === 'function')
@@ -617,8 +719,8 @@ class MinijuegoBase {
             window.audioEco.victoria();
             this.crearConfeti(90);
 
-            // Pregunta del Desafío del Saber para niveles 3, 6, 9 y 10
-            if (this.nivelNumero === 3 || this.nivelNumero === 6 || this.nivelNumero === 9 || this.nivelNumero === 10) {
+            // Pregunta del Desafío del Saber para niveles 3, 6, 9, 10 y 12
+            if (this.nivelNumero === 3 || this.nivelNumero === 6 || this.nivelNumero === 9 || this.nivelNumero === 10 || this.nivelNumero === 12) {
                 const listaP = this.tipo.preguntas;
                 this.preguntaActiva = listaP[Math.floor(Math.random() * listaP.length)];
                 this.respuestaSeleccionada = -1;
@@ -658,29 +760,40 @@ class MinijuegoBase {
     }
 
     finalizarPartida(preguntaCorrecta = null) {
+        if (!['JUGANDO', 'PREGUNTA'].includes(this.estado)) return;
         this.estado = 'FIN';
+        if (this.practica) return;
 
         // Recalcular calificación escolar final (1 al 20) considerando el Desafío del Saber
         if (typeof calcularNotaVigesimal === 'function') {
             this.notaNivel = calcularNotaVigesimal(this.def, this.gano, this.aciertos, this.totalRetos, this.errores, this.tiempoJuego, preguntaCorrecta);
         }
 
-        // Calcular impacto social
-        const factorAcierto = this.tipo.impactoPorAcierto || 0;
-        const factorNivel = this.tipo.impactoPorNivel || 0;
-        const impactoTotal = (this.aciertos * factorAcierto) + (this.gano ? factorNivel : 0);
+        const impactoTotal = this.impactoDePartida();
+        const almacenamiento = window.storageEco;
+        const anteriores = almacenamiento.partidasEvaluadas(almacenamiento.obtenerPerfil())
+            .filter(p => p.juegoId === this.tipoId && Number(p.nivel) === this.nivelNumero && (p.superado === true || p.superado === 'SI'));
+        this.recordNivel = this.gano && anteriores.length > 0
+            && anteriores.every(p => Number(p.puntaje) < this.puntaje);
 
         // Guardar en Storage
         this.recompensa = window.storageEco.registrarPartida({
             juegoId: this.tipoId,
             nivelNumero: this.nivelNumero,
+            finalizada: true,
             superado: this.gano,
             puntaje: this.puntaje,
             aciertos: this.aciertos,
             errores: this.errores,
             duracionSegundos: this.tiempoJuego,
             impacto: impactoTotal,
+            retos: this.def.retos.map(({ clave, corto, meta }) => ({ titulo: corto, meta, logrado: this.progresoRetos[clave] || 0 })),
             preguntaCorrecta,
+            preguntaDetalle: !this.preguntaActiva || preguntaCorrecta === null ? null : {
+                texto: this.preguntaActiva.pregunta,
+                marcada: this.preguntaActiva.opciones[this.respuestaSeleccionada],
+                correcta: this.preguntaActiva.opciones[this.preguntaActiva.correcta]
+            },
             estrellas: this.estrellasNivel,
             nota: this.notaNivel,
             mejorCombo: this.mejorCombo
@@ -689,6 +802,11 @@ class MinijuegoBase {
         // Notificar medallas ganadas
         if (this.recompensa && this.recompensa.medallasGanadas.length > 0) {
             setTimeout(() => window.audioEco.medalla(), 600);
+        }
+
+        // Actualizar cabecera superior en vivo con las monedas y estrellas recién ganadas
+        if (window.appEco && typeof window.appEco.actualizarHeader === 'function') {
+            window.appEco.actualizarHeader();
         }
     }
 
@@ -785,7 +903,10 @@ class MinijuegoBase {
         }
 
         // Fondo del marco del juego
-        ctx.fillStyle = '#EFEEFC';
+        const fondo = ctx.createLinearGradient(0, 0, this.ANCHO, this.ALTO);
+        fondo.addColorStop(0, '#FFFCF1');
+        fondo.addColorStop(1, this.tipo.colorFondo);
+        ctx.fillStyle = fondo;
         ctx.fillRect(0, 0, this.ANCHO, this.ALTO);
 
         // 1. HUD Superior (Fila superior de estado)
@@ -799,6 +920,7 @@ class MinijuegoBase {
 
         // Llamar a dibujar la escena propia de cada minijuego
         this.dibujarEscena(ctx);
+        this.dibujarEfectoPoder(ctx);
 
         // Partículas en la escena
         this.dibujarParticulas(ctx);
@@ -812,7 +934,7 @@ class MinijuegoBase {
         this.dibujarTextosFlotantes(ctx);
 
         // Chaski el Huerequeque (Mascota animada de Ica)
-        this.dibujarMascota(ctx);
+        if (this.tipo.mascota !== false) this.dibujarMascota(ctx);
 
         ctx.restore();
 
@@ -857,15 +979,7 @@ class MinijuegoBase {
         // 3. Barra inferior de pistas / resumen
         this.dibujarPie(ctx);
 
-        // 4. Palabra de combo flotante
-        if (this.palabraCombo) {
-            this.dibujarPalabraCombo(ctx);
-        }
-
-        // 5. Toast explicativo de error o consejo
-        if (this.mensajeToast) {
-            this.dibujarToast(ctx);
-        }
+        this.actualizarAvisos();
 
         // 6. Modales de pantalla (Intro, Pausa, Dato Curioso, Desafío del Saber, Fin)
         if (this.estado === 'INTRO') {
@@ -880,6 +994,129 @@ class MinijuegoBase {
             this.dibujarModalFin(ctx);
         }
 
+        ctx.restore();
+    }
+
+    cargarSpritesEscena(nombres) {
+        MinijuegoBase.cacheSprites ??= new Map();
+        for (const nombre of nombres) {
+            if (!MinijuegoBase.cacheSprites.has(nombre)) {
+                const imagen = new Image();
+                imagen.src = `assets/accion-${nombre}.webp`;
+                MinijuegoBase.cacheSprites.set(nombre, imagen);
+            }
+            this.spritesEscena[nombre] = MinijuegoBase.cacheSprites.get(nombre);
+        }
+    }
+
+    pintarSprite(ctx, nombre, x, y, ancho, alto, filtro = '') {
+        const imagen = this.spritesEscena[nombre];
+        if (!imagen?.naturalWidth) return false;
+        ctx.save();
+        if (filtro) ctx.filter = filtro;
+        const escala = Math.min(ancho / imagen.naturalWidth, alto / imagen.naturalHeight);
+        const w = imagen.naturalWidth * escala, h = imagen.naturalHeight * escala;
+        ctx.drawImage(imagen, x + (ancho - w) / 2, y + (alto - h), w, h);
+        ctx.restore();
+        return true;
+    }
+
+    activarPoderMision() {
+        const poder = this.tipo.poder;
+        if (this.estado !== 'JUGANDO' || this.tiempoPoderMision || this.cargaPoder < poder.meta) return false;
+        if (!this.aplicarPoderMision(poder.duracion)) {
+            this.mensajeToast = { texto: 'Activa el poder cuando sea tu turno para repetir la ruta.', esError: false, tiempo: 2.5 };
+            return false;
+        }
+
+        this.cargaPoder = 0;
+        this.tiempoPoderMision = poder.duracion;
+        window.audioEco.poder();
+        this.mensajeToast = { texto: `¡${poder.nombre}! ${poder.efecto}`, esError: false, tiempo: 3.2 };
+        this.actualizarPanelPoder();
+        return true;
+    }
+
+    actualizarPanelPoder() {
+        const { panel, boton, etiqueta, carga } = this.uiPoder;
+        const mostrar = ['INTRO', 'JUGANDO', 'PAUSA'].includes(this.estado);
+        panel.hidden = !mostrar;
+        if (!mostrar) return;
+
+        const { meta, duracion } = this.tipo.poder;
+        const restante = Math.ceil(this.tiempoPoderMision);
+        const listo = !restante && this.cargaPoder >= meta;
+        const estado = restante ? 'activo' : listo ? 'listo' : 'cargando';
+        const texto = restante ? `Activo · ${restante} s` : listo ? 'Listo' : `Carga ${this.cargaPoder}/${meta}`;
+        const valor = restante ? this.tiempoPoderMision / duracion : this.cargaPoder / meta;
+        const desactivado = !listo || this.estado !== 'JUGANDO' || !this.poderPuedeActivarse();
+        if (boton.disabled !== desactivado) boton.disabled = desactivado;
+        if (panel.dataset.estado !== estado) panel.dataset.estado = estado;
+        const ancho = `${Math.round(valor * 100)}%`;
+        if (carga.style.width !== ancho) carga.style.width = ancho;
+        if (this._estadoPoderMostrado !== texto) {
+            etiqueta.textContent = texto;
+            this._estadoPoderMostrado = texto;
+        }
+    }
+
+    dibujarEfectoPoder(ctx) {
+        if (!this.tiempoPoderMision) return;
+        const tono = this.tipo.poder.color;
+        const t = this.relojTotal;
+
+        ctx.save();
+        const borde = ctx.createLinearGradient(this.ESC_X, this.ESC_Y, this.ESC_DER, this.ESC_ABA);
+        borde.addColorStop(0, tono);
+        borde.addColorStop(.5, '#FFFFFF33');
+        borde.addColorStop(1, tono);
+        ctx.strokeStyle = borde;
+        ctx.lineWidth = 6;
+        ctx.globalAlpha = Math.min(.85, this.tiempoPoderMision);
+        ctx.beginPath();
+        ctx.roundRect(this.ESC_X + 4, this.ESC_Y + 4, this.ESC_W - 8, this.ESC_H - 8, 14);
+        ctx.stroke();
+        if (this.movimientoDecorativo) {
+            for (let i = 0; i < 17; i++) {
+                const x = this.ESC_X + 12 + (i * 139 + t * (32 + i % 3 * 8)) % (this.ESC_W - 24);
+                const y = i % 2 ? this.ESC_Y + 15 + Math.sin(t * 2 + i) * 5 : this.ESC_ABA - 15 + Math.cos(t * 2 + i) * 5;
+                ctx.globalAlpha = .32 + .24 * Math.sin(t * 3 + i);
+                this.dibujarEstrellaForma(ctx, x, y, 3 + i % 3, tono);
+            }
+        }
+        ctx.restore();
+    }
+
+    aplicarPoderMision() { return false; }
+    correReloj() { return true; }
+    poderPuedeActivarse() { return true; }
+
+    dibujarPaisaje(ctx, x = this.ESC_X, y = this.ESC_Y, w = this.ESC_W, h = this.ESC_H, opacidad = 1, foco = 0.5) {
+        const imagen = this.paisaje;
+        if (!imagen.complete || !imagen.naturalWidth) return false;
+        const escala = Math.max(w / imagen.naturalWidth, h / imagen.naturalHeight);
+        const ancho = w / escala;
+        const alto = h / escala;
+        ctx.save();
+        ctx.globalAlpha *= opacidad;
+        ctx.drawImage(imagen, (imagen.naturalWidth - ancho) / 2, (imagen.naturalHeight - alto) * foco, ancho, alto, x, y, w, h);
+        ctx.restore();
+        return true;
+    }
+
+    rotuloEscena(ctx, texto, x, y, opciones = {}) {
+        const { fondo = '#193F40', color = '#FFF6DE', letra = 16, ancho = 0 } = opciones;
+        ctx.save();
+        ctx.font = `800 ${letra}px system-ui, sans-serif`;
+        const w = ancho || ctx.measureText(texto).width + 24;
+        ctx.fillStyle = fondo;
+        ctx.beginPath();
+        ctx.roundRect(x, y, w, letra + 15, 12);
+        ctx.fill();
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText(texto, x + w / 2, y + (letra + 15) / 2, w - 16);
         ctx.restore();
     }
 
@@ -1168,6 +1405,10 @@ class MinijuegoBase {
         ctx.restore();
     }
 
+    impactoDePartida() {
+        return this.aciertos * (this.tipo.impactoPorAcierto || 0) + (this.gano ? this.tipo.impactoPorNivel || 0 : 0);
+    }
+
     dibujarHUD(ctx) {
         // Franja superior de encabezado estilo consola acrílica
         const gradHUD = ctx.createLinearGradient(0, 10, 0, 98);
@@ -1196,38 +1437,33 @@ class MinijuegoBase {
         ctx.lineTo(this.ESC_DER - 16, 96);
         ctx.stroke();
 
-        // Botón Menú / Niveles
-        this.dibujarBoton(ctx, this.ESC_X + 14, 24, 108, 42, '← Niveles', '#334155', '#FFFFFF', 13.5);
-
-        // Botón Pausa (renderizado vectorial nítido para celulares, sin emojis)
-        this.dibujarBotonPausa(ctx, this.ESC_X + 130, 24, 80, 42);
-
         // Título del juego y Nivel
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '900 19px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`${this.tipo.nombre}`, this.ESC_X + 222, 38);
+        ctx.fillText(`${this.tipo.nombre}`, this.ESC_X + 22, 37);
 
         ctx.font = '800 13px "Segoe UI", system-ui, sans-serif';
         ctx.fillStyle = '#38BDF8';
-        ctx.fillText(`NIVEL ${this.nivelNumero}: ${this.def.titulo.toUpperCase()}`, this.ESC_X + 222, 60);
+        ctx.fillText(`NIVEL ${this.nivelNumero} · ${this.def.titulo.toUpperCase()}`, this.ESC_X + 22, 63, 490);
 
         // Medidor de Tiempo (Reloj animado)
         const restante = Math.max(0, this.tiempoLimite - this.tiempoJuego);
-        const pctTiempo = Math.max(0, restante / this.tiempoLimite);
+        const pctTiempo = this.practica ? 1 : Math.max(0, restante / this.tiempoLimite);
         const xReloj = this.ESC_X + 540;
 
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.7)';
+        const urgente = !this.practica && restante > 0 && restante <= 10 && Math.floor(this.relojTotal * 6) % 2 === 0;
+        ctx.fillStyle = urgente ? 'rgba(127, 29, 29, 0.85)' : 'rgba(15, 23, 42, 0.7)';
         ctx.beginPath();
         ctx.roundRect(xReloj, 22, 148, 46, 12);
         ctx.fill();
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.1)';
-        ctx.lineWidth = 1.5;
+        ctx.strokeStyle = urgente ? '#F87171' : 'rgba(255, 255, 255, 0.1)';
+        ctx.lineWidth = urgente ? 2 : 1.5;
         ctx.stroke();
 
         // Barra de tiempo
-        const colorTiempo = restante < 20 ? '#EF4444' : (restante < 40 ? '#F59E0B' : '#10B981');
+        const colorTiempo = this.practica ? '#37CB9C' : restante < 20 ? '#EF4444' : restante < 40 ? '#F59E0B' : '#10B981';
         ctx.fillStyle = colorTiempo;
         ctx.beginPath();
         ctx.roundRect(xReloj + 6, 46, 136 * pctTiempo, 14, 5);
@@ -1236,7 +1472,7 @@ class MinijuegoBase {
         ctx.fillStyle = '#FFFFFF';
         ctx.font = '900 12.5px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
-        ctx.fillText(`TIEMPO: ${formatearTiempo(restante)}`, xReloj + 74, 34);
+        ctx.fillText(this.practica ? 'SIN LÍMITE DE TIEMPO' : `TIEMPO: ${formatearTiempo(restante)}`, xReloj + 74, 34);
 
         // Medidor de Recurso (Corazones, Tanque, Energía, Biohuerto)
         const xMedidor = this.ESC_X + 706;
@@ -1389,103 +1625,92 @@ class MinijuegoBase {
         ctx.fillText('RETOS:', xOffset, y + h / 2);
         xOffset += 55;
 
-        for (const reto of this.def.retos) {
-            const actual = this.progresoRetos[reto.clave] || 0;
-            const cumplido = actual >= reto.meta;
+        const cantRetos = this.def.retos.length;
+        const anchoPill = cantRetos >= 3 ? 132 : 150;
+        const pasoPill = anchoPill + 8;
 
-            ctx.fillStyle = cumplido ? '#E8F5E9' : '#F3F4F6';
-            ctx.strokeStyle = cumplido ? '#2E7D32' : '#CBD5E1';
+        for (const reto of this.def.retos) {
+            const actual = Math.min(reto.meta, this.progresoRetos[reto.clave] || 0);
+            const cumplido = actual >= reto.meta;
+            const ratio = Math.max(0, Math.min(1, actual / Math.max(1, reto.meta)));
+
+            ctx.fillStyle = cumplido ? '#DCFCE7' : '#F1F5F9';
+            ctx.beginPath();
+            ctx.roundRect(xOffset, y + 8, anchoPill, 30, 8);
+            ctx.fill();
+
+            // Barra interna de avance del reto
+            if (ratio > 0) {
+                ctx.save();
+                ctx.beginPath();
+                ctx.roundRect(xOffset, y + 8, anchoPill, 30, 8);
+                ctx.clip();
+                ctx.fillStyle = cumplido ? 'rgba(34, 197, 94, 0.25)' : 'rgba(56, 189, 248, 0.22)';
+                ctx.fillRect(xOffset, y + 8, anchoPill * ratio, 30);
+                ctx.restore();
+            }
+
+            ctx.strokeStyle = cumplido ? '#16A34A' : '#CBD5E1';
             ctx.lineWidth = 1.8;
             ctx.beginPath();
-            ctx.roundRect(xOffset, y + 8, 140, 30, 8);
-            ctx.fill();
+            ctx.roundRect(xOffset, y + 8, anchoPill, 30, 8);
             ctx.stroke();
 
-            ctx.fillStyle = cumplido ? '#2E7D32' : '#334155';
-            ctx.font = 'bold 12px "Segoe UI", system-ui, sans-serif';
-            ctx.fillText(`${cumplido ? '[OK]' : '•'} ${reto.corto}: ${actual}/${reto.meta}`, xOffset + 10, y + h / 2);
+            ctx.fillStyle = cumplido ? '#15803D' : '#1E293B';
+            ctx.font = 'bold 11.5px "Segoe UI", system-ui, sans-serif';
+            ctx.fillText(`${cumplido ? '[OK]' : '•'} ${reto.corto}: ${actual}/${reto.meta}`, xOffset + 8, y + h / 2, anchoPill - 14);
 
-            xOffset += 150;
+            xOffset += pasoPill;
         }
 
-        // 2. Consejo / pista a la derecha
+        // 2. Consejo / pista a la derecha sin invadir las píldoras
+        const espacioDisponible = Math.max(140, (this.ESC_DER - 16) - xOffset - 12);
         const consejo = this.pista() || [this.tipo.consejo];
         ctx.fillStyle = '#64748B';
         ctx.font = 'italic 12px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'right';
-        ctx.fillText(`${consejo[0].slice(0, 60)}...`, this.ESC_DER - 16, y + h / 2);
+        ctx.fillText(consejo[0], this.ESC_DER - 16, y + h / 2, espacioDisponible);
     }
 
-    dibujarPalabraCombo(ctx) {
-        const p = this.palabraCombo;
-        const progreso = p.tiempo / p.duracion;
-        const escala = 1.0 + Math.sin(progreso * Math.PI) * 0.45;
-        const alfa = Math.max(0, 1.0 - progreso);
-        const yOffset = p.y - progreso * 50;
-        const tilt = Math.sin(progreso * Math.PI * 2) * 0.08;
-
-        ctx.save();
-        ctx.globalAlpha = alfa;
-        ctx.translate(p.x, yOffset);
-        ctx.rotate(tilt);
-        ctx.scale(escala, escala);
-
-        ctx.font = '900 44px "Segoe UI", system-ui, cursive, sans-serif';
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-
-        // Sombra cartoon amarilla/dorada de fondo
-        ctx.shadowColor = 'rgba(255, 215, 0, 0.8)';
-        ctx.shadowBlur = 18;
-
-        // Contorno grueso oscuro
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 9;
-        ctx.strokeText(p.texto, 0, 0);
-
-        ctx.shadowBlur = 0; // Desactivar sombra para el relleno nítido
-
-        // Relleno degradado amarillo-oro brillante
-        const grad = ctx.createLinearGradient(0, -22, 0, 22);
-        grad.addColorStop(0, '#FFFDE7');
-        grad.addColorStop(0.35, '#FFE082');
-        grad.addColorStop(1, '#FF8F00');
-        ctx.fillStyle = grad;
-        ctx.fillText(p.texto, 0, 0);
-
-        // Estrellas de adorno tipo caricatura a los lados
-        this.dibujarEstrellaForma(ctx, -190, 0, 12, '#FFEB3B', '#2A2340');
-        this.dibujarEstrellaForma(ctx, 190, 0, 12, '#FFEB3B', '#2A2340');
-
-        ctx.restore();
+    actualizarAvisos() {
+        const mensaje = document.getElementById('mensajePartida');
+        const racha = document.getElementById('rachaPartida');
+        const metas = document.getElementById('metasPartida');
+        const visible = this.estado === 'JUGANDO';
+        const texto = (visible && this.mensajeToast?.texto) || '';
+        const combo = (visible && this.palabraCombo?.texto) || '';
+        const avance = ['INTRO', 'JUGANDO', 'PAUSA'].includes(this.estado) ? this.def.retos.map(({ clave, meta, corto }) =>
+            `${corto} ${Math.min(meta, this.progresoRetos[clave] || 0)}/${meta}`).join(' · ') : '';
+        if (mensaje.textContent !== texto) mensaje.textContent = texto;
+        if (racha.textContent !== combo) racha.textContent = combo;
+        if (metas.textContent !== avance) metas.textContent = avance;
+        mensaje.classList.toggle('aviso-error', Boolean(visible && this.mensajeToast?.esError));
+        this.actualizarPanelPoder();
+        this.actualizarBotonPausa();
+        const accion = this.practica && (this.estado === 'INTRO' || this.estado === 'FIN');
+        if (this.botonPractica.hidden === accion) this.botonPractica.hidden = !accion;
+        if (accion) {
+            const texto = this.estado === 'INTRO' ? 'Comenzar' : 'Volver a practicar';
+            if (this.botonPractica.textContent !== texto) this.botonPractica.textContent = texto;
+        }
     }
 
-    dibujarToast(ctx) {
-        const m = this.mensajeToast;
-        const x = this.ANCHO / 2;
-        const y = this.ESC_ABA - 30;
+    actualizarBotonPausa() {
+        const { boton, texto, pausa, seguir } = this.uiPausa;
+        const pausado = this.estado === 'PAUSA' && !this.modalDatoActivo;
+        const habilitado = pausado || this.estado === 'JUGANDO';
+        if (boton.disabled === habilitado) boton.disabled = !habilitado;
+        if (pausa.hasAttribute('hidden') !== pausado) {
+            pausa.toggleAttribute('hidden', pausado);
+            seguir.toggleAttribute('hidden', !pausado);
+            texto.textContent = pausado ? 'Reanudar' : 'Pausar';
+        }
+    }
 
-        ctx.save();
-        ctx.textAlign = 'center';
-        ctx.textBaseline = 'middle';
-        ctx.font = 'bold 15px "Segoe UI", system-ui, sans-serif';
-
-        const txt = m.texto;
-        const metrics = ctx.measureText(txt);
-        const w = metrics.width + 48;
-        const h = 42;
-
-        ctx.fillStyle = m.esError ? '#FF6B6B' : '#4E9A45';
-        ctx.beginPath();
-        ctx.roundRect(x - w / 2, y - h / 2, w, h, 20);
-        ctx.fill();
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        ctx.fillStyle = '#FFFFFF';
-        ctx.fillText(txt, x, y);
-        ctx.restore();
+    limpiarAvisos() {
+        document.getElementById('mensajePartida').textContent = '';
+        document.getElementById('rachaPartida').textContent = '';
+        document.getElementById('metasPartida').textContent = '';
     }
 
     dibujarParticulas(ctx) {
@@ -1542,7 +1767,7 @@ class MinijuegoBase {
         ctx.font = 'bold 24px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillText(`Nivel ${this.nivelNumero}: ${this.def.titulo}`, x + w / 2, y + 38);
+        ctx.fillText(this.practica ? `Práctica: ${this.def.titulo}` : `Nivel ${this.nivelNumero}: ${this.def.titulo}`, x + w / 2, y + 38);
 
         // ¿Qué vas a aprender? (Tarjeta educativa especial para Nivel 1)
         let curY = y + 95;
@@ -1572,15 +1797,15 @@ class MinijuegoBase {
             ctx.strokeStyle = '#FCD34D';
             ctx.lineWidth = 2;
             ctx.beginPath();
-            ctx.roundRect(x + 35, curY, w - 70, 50, 12);
+            ctx.roundRect(x + 35, curY, w - 70, 56, 12);
             ctx.fill();
             ctx.stroke();
 
             ctx.fillStyle = '#B45309';
-            ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
+            ctx.font = 'bold 12.5px "Segoe UI", system-ui, sans-serif';
             ctx.textAlign = 'left';
-            ctx.fillText('NOVEDAD EN ESTE NIVEL: ' + this.def.novedad, x + 50, curY + 25);
-            curY += 60;
+            this.dibujarTextoAjustado(ctx, 'NOVEDAD EN ESTE NIVEL: ' + this.def.novedad, x + 50, curY + 20, w - 100, 17);
+            curY += 64;
         }
 
         // Retos requeridos
@@ -1593,7 +1818,7 @@ class MinijuegoBase {
         for (const reto of this.def.retos) {
             ctx.fillStyle = '#334155';
             ctx.font = '14px "Segoe UI", system-ui, sans-serif';
-            ctx.fillText(`• ${reto.desc}`, x + 55, curY);
+            ctx.fillText(`• ${reto.desc}`, x + 55, curY, w - 105);
             curY += 24;
         }
 
@@ -1601,10 +1826,10 @@ class MinijuegoBase {
         curY += 8;
         ctx.fillStyle = '#64748B';
         ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText('CRITERIOS DE ESTRELLAS:', x + 40, curY);
+        ctx.fillText(this.practica ? 'ANTES DE EMPEZAR' : 'CRITERIOS DE ESTRELLAS:', x + 40, curY);
         curY += 22;
 
-        const criterios = obtenerCriteriosNivel(this.def);
+        const criterios = this.practica ? ['Juega a tu ritmo. Puedes repetir para probar otra estrategia.'] : obtenerCriteriosNivel(this.def);
         ctx.font = '12px "Segoe UI", system-ui, sans-serif';
         criterios.forEach(crit => {
             ctx.fillText(crit, x + 55, curY);
@@ -1682,7 +1907,7 @@ class MinijuegoBase {
         ctx.fillText('JUEGO EN PAUSA', x + w / 2, y + 55);
 
         this.dibujarBoton(ctx, x + 60, y + 110, 300, 46, 'Reanudar Juego', '#2E9455', '#FFFFFF', 16);
-        this.dibujarBoton(ctx, x + 60, y + 175, 300, 46, 'Salir a Niveles', '#64748B', '#FFFFFF', 16);
+        this.dibujarBoton(ctx, x + 60, y + 175, 300, 46, this.practica ? 'Elegir práctica' : 'Salir a niveles', '#64748B', '#FFFFFF', 16);
     }
 
     // Modal de Desafío del Saber (Niveles 3, 6, 9, 10)
@@ -1715,10 +1940,11 @@ class MinijuegoBase {
         ctx.textBaseline = 'middle';
         ctx.fillText('DESAFÍO DEL SABER (+30 pts)', x + w / 2, y + 35);
 
-        // Pregunta
+        // Pregunta (ajustada a múltiples líneas si es extensa)
         ctx.fillStyle = '#2A2340';
-        ctx.font = 'bold 19px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText(p.pregunta, x + w / 2, y + 110);
+        ctx.font = 'bold 18px "Segoe UI", system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        this.dibujarTextoAjustado(ctx, p.pregunta, x + w / 2, y + 102, w - 80, 22, true);
 
         // Opciones
         let curY = y + 155;
@@ -1748,10 +1974,10 @@ class MinijuegoBase {
             ctx.stroke();
 
             ctx.fillStyle = colorTexto;
-            ctx.font = 'bold 16px "Segoe UI", system-ui, sans-serif';
+            ctx.font = 'bold 15.5px "Segoe UI", system-ui, sans-serif';
             ctx.textAlign = 'left';
             const letra = String.fromCharCode(65 + idx);
-            ctx.fillText(`${letra})  ${opc}`, x + 75, curY + 26);
+            ctx.fillText(`${letra})  ${opc}`, x + 75, curY + 26, w - 145);
 
             curY += 66;
         });
@@ -1796,17 +2022,18 @@ class MinijuegoBase {
         ctx.textBaseline = 'middle';
         let tituloVictoria = '¡MISIÓN CUMPLIDA!';
         if (this.gano) {
-            if (this.estrellasNivel === 3) tituloVictoria = '¡ERES UN AS DEL PLANETA! 🏆';
-            else if (this.estrellasNivel === 2) tituloVictoria = '¡MISIÓN CUMPLIDA, CAMPEÓN! ⭐';
-            else tituloVictoria = '¡BUEN TRABAJO, ECO-HÉROE! 🌱';
+            if (this.estrellasNivel === 3) tituloVictoria = '¡ERES UN AS DEL PLANETA!';
+            else if (this.estrellasNivel === 2) tituloVictoria = '¡MISIÓN CUMPLIDA, CAMPEÓN!';
+            else tituloVictoria = '¡BUEN TRABAJO, ECO-HÉROE!';
         } else {
-            tituloVictoria = '¡Ánimo! ¡Inténtalo de nuevo! 💪';
+            tituloVictoria = '¡Ánimo! ¡Inténtalo de nuevo!';
         }
+        if (this.practica) tituloVictoria = this.gano ? '¡Práctica completada!' : '¡Cada intento cuenta!';
         ctx.fillText(tituloVictoria, x + w / 2, y + 42);
 
         // Estrellas animadas dibujadas vectorialmente con impacto escalonado
         const yEstrellas = y + 125;
-        for (let i = 1; i <= 3; i++) {
+        for (let i = 1; !this.practica && i <= 3; i++) {
             const xStar = x + w / 2 + (i - 2) * 65;
             const tiene = i <= this.estrellasNivel;
             const delay = (i - 1) * 0.38 + 0.15;
@@ -1828,6 +2055,12 @@ class MinijuegoBase {
             ctx.restore();
         }
 
+        if (this.practica) {
+            ctx.fillStyle = '#235853';
+            ctx.font = '800 19px system-ui, sans-serif';
+            ctx.fillText(this.motivoFin, x + w / 2, yEstrellas, w - 100);
+        }
+
         // Estadísticas
         const yStats = y + 175;
         ctx.fillStyle = '#F8FAFC';
@@ -1846,26 +2079,22 @@ class MinijuegoBase {
         ctx.fillText(`• Tiempo empleado: ${formatearTiempo(this.tiempoJuego)}`, x + 65, yStats + 60);
         ctx.fillText(`• Aciertos: ${this.aciertos}   |   Errores: ${this.errores}`, x + 65, yStats + 90);
 
-        // Impacto social y monedas ganadas con contador animado
-        const factorAcierto = this.tipo.impactoPorAcierto || 0;
-        const factorNivel = this.tipo.impactoPorNivel || 0;
-        const imp = (this.aciertos * factorAcierto) + (this.gano ? factorNivel : 0);
-
-        ctx.fillStyle = '#059669';
-        ctx.fillText(`Impacto Ambiental: ${imp.toFixed(2)} ${this.tipo.unidadImpacto}`, x + 65, yStats + 125);
+        const aprendizaje = this.tipo.aprendizaje;
+        ctx.fillStyle = '#087659';
+        ctx.fillText(aprendizaje.logro(this), x + 65, yStats + 117, 340);
 
         ctx.fillStyle = '#D97706';
         ctx.textAlign = 'right';
         const totalMonedas = this.recompensa ? this.recompensa.monedasGanadas : 0;
         const rollMon = Math.min(1, this.tiempoEnVictoria / 1.1);
         const mon = Math.round(totalMonedas * rollMon);
-        ctx.fillText(`+${mon} EcoMonedas`, x + w - 65, yStats + 30);
+        if (!this.practica) ctx.fillText(`+${mon} EcoMonedas`, x + w - 65, yStats + 30);
 
         // Placa escolar de Calificación Vigesimal (1 al 20 - MINEDU)
         const notaFinal = this.notaNivel || (this.gano ? 18 : 8);
-        const escala = (typeof obtenerEscalaMINEDU === 'function')
-            ? obtenerEscalaMINEDU(notaFinal)
-            : { literal: 'AD', descripcion: 'Logro Destacado', bg: '#DCFCE7', color: '#16A34A', borde: '#86EFAC' };
+        const escala = this.practica
+            ? { bg: '#E1F4EF', color: '#13604B', borde: '#86C6B5' }
+            : obtenerEscalaMINEDU(notaFinal);
 
         const xBadge = x + w - 245;
         const yBadge = yStats + 48;
@@ -1884,36 +2113,48 @@ class MinijuegoBase {
         ctx.textAlign = 'center';
         ctx.fillStyle = '#64748B';
         ctx.font = 'bold 10px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText('CALIFICACIÓN (1 AL 20)', xBadge + wBadge / 2, yBadge + 19);
+        ctx.fillText(this.practica ? 'MODO PRÁCTICA' : 'CALIFICACIÓN (1 AL 20)', xBadge + wBadge / 2, yBadge + 19);
 
         ctx.fillStyle = escala.color;
         ctx.font = 'bold 26px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText(`${notaFinal} / 20`, xBadge + wBadge / 2, yBadge + 49);
+        ctx.fillText(this.practica ? 'Sin nota' : `${notaFinal} / 20`, xBadge + wBadge / 2, yBadge + 49);
 
         ctx.font = 'bold 11.5px "Segoe UI", system-ui, sans-serif';
-        ctx.fillText(`${escala.literal} • ${escala.descripcion}`, xBadge + wBadge / 2, yBadge + 73);
+        ctx.fillText(this.practica ? 'Puedes volver a intentarlo' : `${escala.literal} • ${escala.descripcion}`, xBadge + wBadge / 2, yBadge + 73);
         ctx.restore();
 
-        // Medallas desbloqueadas si hubo
-        if (this.recompensa && this.recompensa.medallasGanadas.length > 0) {
-            ctx.fillStyle = '#7C4DFF';
-            ctx.font = 'bold 14px "Segoe UI", system-ui, sans-serif';
-            ctx.textAlign = 'center';
-            const nomMed = this.recompensa.medallasGanadas.map(m => m.nombre).join(', ');
-            ctx.fillText(`¡Medalla Desbloqueada: ${nomMed}!`, x + w / 2, y + 355);
-        }
+        ctx.fillStyle = this.tipo.colorFondo;
+        ctx.beginPath();
+        ctx.roundRect(x + 40, y + 334, w - 80, 70, 12);
+        ctx.fill();
+        ctx.textAlign = 'left';
+        ctx.fillStyle = '#163B38';
+        ctx.font = '850 16px system-ui, sans-serif';
+        ctx.fillText(aprendizaje.titulo, x + 55, y + 355, w - 110);
+        ctx.font = '620 14px system-ui, sans-serif';
+        this.dibujarTextoAjustado(ctx, aprendizaje.practica, x + 55, y + 376, w - 110, 16);
+        const medalla = this.recompensa?.medallasGanadas.at(0)?.nombre;
+        const siguiente = this.gano && !this.practica ? this.tipo.niveles[this.nivelNumero]?.titulo : null;
+        const logro = medalla ? `Medalla nueva · ${medalla}`
+            : this.recordNivel ? '¡Nuevo récord!' : '';
+        const notaExtra = [logro, siguiente && `Siguiente reto · ${siguiente}`].filter(Boolean).join('   ·   ');
+        ctx.textAlign = 'center';
+        ctx.fillStyle = '#235853';
+        ctx.font = '800 13px system-ui, sans-serif';
+        ctx.fillText(notaExtra, x + w / 2, y + 420, w - 100);
 
         // Botones de acción
         const yBtns = y + h - 70;
         this.dibujarBoton(ctx, x + 40, yBtns, 180, 48, 'Reintentar', '#64748B', '#FFFFFF', 16);
-        this.dibujarBoton(ctx, x + 250, yBtns, 180, 48, 'Niveles', '#2D1B69', '#FFFFFF', 16);
+        this.dibujarBoton(ctx, x + 250, yBtns, 180, 48, this.practica ? 'Otra práctica' : 'Niveles', '#2D1B69', '#FFFFFF', 16);
 
-        if (this.gano && this.nivelNumero < 10) {
+        const maxNivFin = (this.tipo && this.tipo.niveles) ? this.tipo.niveles.length : 12;
+        if (this.practica || (this.gano && this.nivelNumero < maxNivFin)) {
             const pulsoBtn = 1.0 + Math.sin(this.relojTotal * 6) * 0.035;
             ctx.save();
             ctx.translate(x + 550, yBtns + 24);
             ctx.scale(pulsoBtn, pulsoBtn);
-            this.dibujarBoton(ctx, -90, -24, 180, 48, 'Siguiente Misión ▶', '#2E9455', '#FFFFFF', 16);
+            this.dibujarBoton(ctx, -90, -24, 180, 48, this.practica ? 'Jugar con nota' : 'Siguiente nivel', '#2E9455', '#FFFFFF', 16);
             ctx.restore();
         }
     }
@@ -1921,98 +2162,6 @@ class MinijuegoBase {
     dibujarVeloOscuro(ctx) {
         ctx.fillStyle = 'rgba(42, 35, 64, 0.72)';
         ctx.fillRect(0, 0, this.ANCHO, this.ALTO);
-    }
-
-    // Botón de Pausa / Reanudar renderizado vectorialmente (libre de fallos de emojis en móviles)
-    dibujarBotonPausa(ctx, x, y, w, h) {
-        ctx.save();
-
-        const pausado = this.estado === 'PAUSA';
-        const colorFondo = pausado ? '#059669' : '#334155'; // Verde esmeralda si está en pausa para invitar a reanudar, slate si está jugando
-
-        // Sombra / Bisel 3D inferior del botón
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.45)';
-        ctx.beginPath();
-        ctx.roundRect(x, y + 4, w, h, 12);
-        ctx.fill();
-
-        // Cara del botón con gradiente vertical (luz cenital)
-        const gradBtn = ctx.createLinearGradient(0, y, 0, y + h);
-        gradBtn.addColorStop(0, this.aclararColor(colorFondo, 0.25));
-        gradBtn.addColorStop(1, this.oscurecerColor(colorFondo, 0.2));
-
-        ctx.fillStyle = gradBtn;
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 12);
-        ctx.fill();
-
-        // Borde superior brillante (reflejo especular)
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(x + 1, y + 1, w - 2, h / 2, [11, 11, 0, 0]);
-        ctx.stroke();
-
-        // Contorno general limpio
-        ctx.strokeStyle = pausado ? 'rgba(5, 150, 105, 0.8)' : 'rgba(15, 23, 42, 0.5)';
-        ctx.lineWidth = 1.8;
-        ctx.beginPath();
-        ctx.roundRect(x, y, w, h, 12);
-        ctx.stroke();
-
-        // Sombra para el icono y texto
-        ctx.shadowColor = 'rgba(0, 0, 0, 0.45)';
-        ctx.shadowOffsetX = 0;
-        ctx.shadowOffsetY = 1.5;
-        ctx.shadowBlur = 3;
-
-        ctx.fillStyle = '#FFFFFF';
-
-        if (pausado) {
-            // Icono vectorial de REANUDAR (triángulo play nítido sin emojis)
-            const iconX = x + 13;
-            const triH = 14;
-            const triW = 11;
-            const iconY = y + (h - triH) / 2;
-
-            ctx.beginPath();
-            ctx.moveTo(iconX, iconY);
-            ctx.lineTo(iconX + triW, iconY + triH / 2);
-            ctx.lineTo(iconX, iconY + triH);
-            ctx.closePath();
-            ctx.fill();
-
-            // Texto "Seguir"
-            ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('Seguir', iconX + triW + 6, y + h / 2);
-        } else {
-            // Icono vectorial de PAUSA (dos barras verticales redondeadas, sin emojis)
-            const iconX = x + 14;
-            const barW = 3.5;
-            const barH = 13.5;
-            const barGap = 3.5;
-            const barY = y + (h - barH) / 2;
-
-            // Barra 1
-            ctx.beginPath();
-            ctx.roundRect(iconX, barY, barW, barH, 1.5);
-            ctx.fill();
-
-            // Barra 2
-            ctx.beginPath();
-            ctx.roundRect(iconX + barW + barGap, barY, barW, barH, 1.5);
-            ctx.fill();
-
-            // Texto "Pausa"
-            ctx.font = '900 13px "Segoe UI", system-ui, sans-serif';
-            ctx.textAlign = 'left';
-            ctx.textBaseline = 'middle';
-            ctx.fillText('Pausa', iconX + barW * 2 + barGap + 6, y + h / 2);
-        }
-
-        ctx.restore();
     }
 
     dibujarBoton(ctx, x, y, w, h, texto, fondo, colorTexto, tamFuente = 16) {
@@ -2131,16 +2280,6 @@ class MinijuegoBase {
 
         // 3. Si estamos en PAUSA
         if (this.estado === 'PAUSA') {
-            // Permitir tocar también el botón superior de Seguir / Niveles desde el HUD (crucial para móviles)
-            if (x >= this.ESC_X + 120 && x <= this.ESC_X + 220 && y >= 16 && y <= 74) {
-                this.alternarPausa(); // Reanudar al tocar el botón superior
-                return;
-            }
-            if (x >= this.ESC_X + 8 && x <= this.ESC_X + 128 && y >= 16 && y <= 74) {
-                this.salirANiveles();
-                return;
-            }
-
             const w = 420, h = 280;
             const mx = (this.ANCHO - w) / 2, my = (this.ALTO - h) / 2;
             if (x >= mx + 60 && x <= mx + 360) {
@@ -2185,28 +2324,17 @@ class MinijuegoBase {
             if (y >= yBtns && y <= yBtns + 48) {
                 if (x >= mx + 40 && x <= mx + 220) {
                     this.cargarNivel(this.nivelNumero); // Repetir
-                    this.iniciarPartida();
                 } else if (x >= mx + 250 && x <= mx + 430) {
                     this.salirANiveles(); // Salir a mapa
-                } else if (this.gano && this.nivelNumero < 10 && x >= mx + 460 && x <= mx + 640) {
-                    this.cargarNivel(this.nivelNumero + 1); // Siguiente nivel
-                    this.iniciarPartida();
+                } else if (x >= mx + 460 && x <= mx + 640) {
+                    if (this.practica) window.appEco.jugarConNota(this.tipoId);
+                    else if (this.gano && this.nivelNumero < this.tipo.niveles.length) this.cargarNivel(this.nivelNumero + 1);
                 }
             }
             return;
         }
 
-        // 6. Botones del HUD (área táctil ampliada para pantallas táctiles y celulares)
-        if (x >= this.ESC_X + 8 && x <= this.ESC_X + 128 && y >= 16 && y <= 74) {
-            this.salirANiveles();
-            return;
-        }
-        if (x >= this.ESC_X + 120 && x <= this.ESC_X + 220 && y >= 16 && y <= 74) {
-            this.alternarPausa();
-            return;
-        }
-
-        // 7. Clics en la escena de juego
+        // 6. Clics en la escena de juego
         if (this.estado === 'JUGANDO') {
             // Revisar si se tocó alguna Eco-Burbuja flotante de bonificación
             for (let i = this.ecoBurbujas.length - 1; i >= 0; i--) {
@@ -2228,9 +2356,8 @@ class MinijuegoBase {
 
     salirANiveles() {
         this.detener();
-        if (window.appEco) {
-            window.appEco.mostrarMapaNiveles(this.tipoId);
-        }
+        if (this.practica) window.appEco?.abrirPracticas();
+        else window.appEco?.mostrarMapaNiveles(this.tipoId);
     }
 
     // Métodos a sobreescribir por los 4 minijuegos

@@ -190,6 +190,25 @@ class SistemaAudio {
         this.tocarTono(this.midiAFrec(95), this.midiAFrec(95), 0.24, 'sine', 0.22, 0.05);
     }
 
+    agua() {
+        this.tocarTono(620, 980, 0.07, 'sine', 0.22);
+        this.tocarTono(1100, 1480, 0.09, 'sine', 0.16, 0.05);
+    }
+
+    interruptor() {
+        this.tocarTono(1150, 420, 0.035, 'square', 0.14);
+        this.tocarTono(780, 520, 0.03, 'triangle', 0.16, 0.025);
+    }
+
+    sembrar() {
+        this.tocarTono(280, 420, 0.07, 'triangle', 0.2);
+        this.tocarTono(520, 680, 0.08, 'sine', 0.14, 0.05);
+    }
+
+    tictac() {
+        this.tocarTono(980, 760, 0.035, 'sine', 0.14);
+    }
+
     // Música alegre y optimista de fondo (canción de Operación EcoRescate)
     iniciarMusica() {
         this.musicaActiva = true;

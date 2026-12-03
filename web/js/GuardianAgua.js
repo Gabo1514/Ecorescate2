@@ -13,6 +13,7 @@ class GuardianAgua extends MinijuegoBase {
 
         this.MESA_Y = 418;
         this.PISO_NINO_Y = 556;
+        this.cargarSpritesEscena(['grifo', 'alumno-cepilla', 'alumno-enjabona', 'alumno-enjuaga', 'alumno-camina']);
         this.ESCALA_NINO = 1.9;
 
         // 4 lavaderos en línea
@@ -31,6 +32,13 @@ class GuardianAgua extends MinijuegoBase {
         this.vioEnjabona = false;
         this.vioGoteo = false;
         this.vioEnjuaga = false;
+    }
+
+    impactoDePartida() { return this.litrosAhorrados; }
+
+    aplicarPoderMision() {
+        this.medidor = Math.min(1, this.medidor + .09);
+        return true;
     }
 
     crearLavadero(cx) {
@@ -52,10 +60,7 @@ class GuardianAgua extends MinijuegoBase {
             cerroSolo: 0,
             giroManija: 0,
             aguaNivel: 0,
-            proximaGota: 0,
-            ninoColorPolo: '#EB5757',
-            ninoColorPelo: '#5B3A1E',
-            ninoColorPiel: '#F5C9A0'
+            proximaGota: 0
         };
     }
 
@@ -99,6 +104,7 @@ class GuardianAgua extends MinijuegoBase {
         this.vioEnjuaga = false;
         this.llaveMaestra = null;
         this.tiempoProximaLlave = 16;
+        this.turnoFugas = 0;
     }
 
     nuevoEvento() {
@@ -121,11 +127,13 @@ class GuardianAgua extends MinijuegoBase {
         if (this.progresoRetos['GOTEO'] !== undefined) opciones.push('goteo');
         if (this.progresoRetos['RESPETA'] !== undefined) opciones.push('enjuaga');
 
-        const evento = opciones[Math.floor(Math.random() * opciones.length)];
+        const urgente = this.nivelNumero >= 5 && ++this.turnoFugas % 4 === 1;
+        const evento = urgente ? 'abandonado' : opciones[Math.floor(Math.random() * opciones.length)];
 
         l.abierto = true;
         l.goteo = false;
-        l.fugaPresion = (this.nivelNumero >= 3 && Math.random() < 0.28 && evento === 'abandonado');
+        l.urgente = urgente;
+        l.fugaPresion = urgente || (this.nivelNumero >= 3 && Math.random() < 0.28 && evento === 'abandonado');
         l.toquesRestantes = l.fugaPresion ? 2 : 1;
         l.tiempoAbierto = 0;
         l.avisado = false;
@@ -163,14 +171,6 @@ class GuardianAgua extends MinijuegoBase {
         l.salida = 0;
         l.gracias = 0;
         l.interrumpido = false;
-
-        const polos = ['#EB5757', '#56CCF2', '#6FCF97', '#FFD84D', '#BB6BD9', '#F2994A'];
-        const pelos = ['#5B3A1E', '#2A2340', '#7A4A24', '#1E1E1E'];
-        const pieles = ['#F5C9A0', '#E0AC7E', '#C68A5E', '#F2D0B0'];
-
-        l.ninoColorPolo = polos[Math.floor(Math.random() * polos.length)];
-        l.ninoColorPelo = pelos[Math.floor(Math.random() * pelos.length)];
-        l.ninoColorPiel = pieles[Math.floor(Math.random() * pieles.length)];
     }
 
     retirarNino(l) {
@@ -238,8 +238,8 @@ class GuardianAgua extends MinijuegoBase {
                 const desperdicia = l.actividad !== 'ENJUAGA';
 
                 if (desperdicia) {
-                    const drenaje = (l.goteo ? 0.007 : 0.022) * ritmo * dt;
-                    this.medidor = Math.max(0, this.medidor - drenaje);
+                    const drenaje = (l.urgente ? 0.039 : l.goteo ? 0.007 : 0.022) * ritmo * dt;
+                    this.medidor = Math.max(0, this.medidor - drenaje * (this.tiempoPoderMision > 0 ? .36 : 1));
                 } else {
                     // Uso legítimo de enjuague
                     this.medidor = Math.max(0, this.medidor - 0.0035 * dt);
@@ -342,7 +342,7 @@ class GuardianAgua extends MinijuegoBase {
             this.puntaje += 35;
             this.racha += 2;
             this.crearChispas(lx, ly, '#F59E0B', 30);
-            this.crearTextoFlotante('🔧 ¡SUPER LLAVE MAESTRA! +35', lx, ly - 20, '#F59E0B', 1.4);
+            this.crearTextoFlotante('¡SUPER LLAVE MAESTRA! +35', lx, ly - 20, '#F59E0B', 1.4);
             window.audioEco.poder();
             this.hablarMascota('¡Súper Llave Maestra! ¡Todos los caños reparados!');
             this.mensajeToast = { texto: '¡Llave Maestra dorada! Fugas selladas y tanque recuperado.', esError: false, tiempo: 3.0 };
@@ -378,7 +378,11 @@ class GuardianAgua extends MinijuegoBase {
         const situacion = l.actividad === 'CEPILLA' ? 'CEPILLA' :
             (l.actividad === 'ENJABONA' ? 'ENJABONA' : (l.goteo ? 'GOTEO' : 'ABANDONADO'));
 
-        const litrosExtra = l.fugaPresion ? 12 : 6;
+        const fueUrgente = l.urgente;
+        const aTiempo = fueUrgente && l.tiempoAbierto <= 6;
+        if (aTiempo && this.progresoRetos.URGENTE !== undefined) this.progresoRetos.URGENTE++;
+        const litrosExtra = fueUrgente ? 16 : l.fugaPresion ? 12 : 6;
+        const recuperacion = l.fugaPresion ? 0.08 : 0.05;
         if (this.progresoRetos[situacion] !== undefined) this.progresoRetos[situacion]++;
         if (this.progresoRetos['CERRADOS'] !== undefined) this.progresoRetos['CERRADOS']++;
         if (this.progresoRetos['LITROS'] !== undefined) this.progresoRetos['LITROS'] += litrosExtra;
@@ -388,7 +392,7 @@ class GuardianAgua extends MinijuegoBase {
         l.fugaPresion = false;
         l.toquesRestantes = 1;
         l.giroManija = 1;
-        this.medidor = Math.min(1.0, this.medidor + (l.fugaPresion ? 0.08 : 0.05));
+        this.medidor = Math.min(1.0, this.medidor + recuperacion);
         this.litrosAhorrados += litrosExtra;
 
         const ecoDatosAgua = [
@@ -401,18 +405,22 @@ class GuardianAgua extends MinijuegoBase {
         const pildoraAgua = ecoDatosAgua[Math.floor(Math.random() * ecoDatosAgua.length)];
 
         this.registrarAcierto(null, 1, 10, l.cx, 340, '¡AGUA SALVADA!');
+        if (window.audioEco && window.audioEco.agua) window.audioEco.agua();
         this.crearChispas(l.cx, 370, '#56CCF2', 20);
 
-        if (l.actividad === 'CEPILLA') {
+        if (fueUrgente) {
+            this.mensajeToast = { texto: aTiempo ? '¡Cerraste primero la fuga que más agua perdía!'
+                : 'Fuga cerrada. Si ves «Urgente», atiéndela antes para salvar más agua.', esError: false, tiempo: 3 };
+        } else if (l.actividad === 'CEPILLA') {
             l.gracias = 1.3;
-            this.mensajeToast = { texto: `¡Excelente! Cerraste el caño mientras se cepillaba (+${litrosExtra} L). 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
+            this.mensajeToast = { texto: `¡Excelente! Cerraste el caño mientras se cepillaba (+${litrosExtra} L). Dato: ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         } else if (l.actividad === 'ENJABONA') {
             l.gracias = 1.3;
-            this.mensajeToast = { texto: `¡Muy bien! Mientras se enjabona no necesita agua corriendo (+${litrosExtra} L). 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
+            this.mensajeToast = { texto: `¡Muy bien! Mientras se enjabona no necesita agua corriendo (+${litrosExtra} L). Dato: ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         } else if (situacion === 'GOTEO') {
-            this.mensajeToast = { texto: `¡Goteo detenido! Evitaste que se pierdan hasta 30 litros al día. 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
+            this.mensajeToast = { texto: `¡Goteo detenido! Evitaste que se pierdan hasta 30 litros al día. Dato: ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         } else {
-            this.mensajeToast = { texto: `¡Caño cerrado! Salvaste ${litrosExtra} litros de agua potable. 💡 ${pildoraAgua}`, esError: false, tiempo: 3.5 };
+            this.mensajeToast = { texto: `¡Caño cerrado! Salvaste ${litrosExtra} litros de agua potable. Dato: ${pildoraAgua}`, esError: false, tiempo: 3.5 };
         }
     }
 
@@ -429,8 +437,10 @@ class GuardianAgua extends MinijuegoBase {
         ctx.fillStyle = gradPared;
         ctx.fillRect(this.ESC_X, this.ESC_Y, this.ESC_W, this.ESC_H);
 
+        this.dibujarPaisaje(ctx, this.ESC_X, this.ESC_Y, this.ESC_W, 390, .78, .2);
+
         // Cuadrícula de azulejos cerámicos con relieve y brillo especular
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.65)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.23)';
         ctx.lineWidth = 1.6;
         for (let x = this.ESC_X; x < 815; x += 38) {
             ctx.beginPath();
@@ -540,12 +550,24 @@ class GuardianAgua extends MinijuegoBase {
                 ctx.fill();
                 ctx.stroke();
 
-                // Icono de llave
+                // Icono vectorial de llave inglesa cromada
+                ctx.save();
+                ctx.rotate(-Math.PI / 4);
                 ctx.fillStyle = '#FFFFFF';
-                ctx.font = 'bold 20px "Segoe UI", sans-serif';
-                ctx.textAlign = 'center';
-                ctx.textBaseline = 'middle';
-                ctx.fillText('🔧', 0, 1);
+                ctx.strokeStyle = '#0F172A';
+                ctx.lineWidth = 1.4;
+                ctx.beginPath();
+                ctx.roundRect(-2.8, -6, 5.6, 17, 2.2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.beginPath();
+                ctx.arc(0, -8.5, 6.2, 0.35, Math.PI * 2 - 0.35);
+                ctx.lineTo(2.4, -7);
+                ctx.lineTo(-2.4, -7);
+                ctx.closePath();
+                ctx.fill();
+                ctx.stroke();
+                ctx.restore();
 
                 ctx.fillStyle = '#2A2340';
                 ctx.font = 'bold 11px "Segoe UI", sans-serif';
@@ -811,14 +833,63 @@ class GuardianAgua extends MinijuegoBase {
         ctx.save();
         const cx = l.cx;
 
-        // Indicador de alerta de mega-fuga a presión
+        if (this.tiempoPoderMision > 0 && l.abierto && l.actividad !== 'ENJUAGA') {
+            ctx.save();
+            const pulso = this.movimientoDecorativo ? Math.sin(this.relojTotal * 5) : 0;
+            ctx.strokeStyle = '#79ECF5';
+            ctx.shadowColor = '#37EDD9';
+            ctx.shadowBlur = 10;
+            ctx.lineWidth = 3.5;
+            ctx.beginPath();
+            ctx.ellipse(cx, 387, 60 + pulso * 2, 46 + pulso * 2, 0, 0, 2 * Math.PI);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Resaltado interactivo al pasar el puntero sobre un caño abierto
+        if (this.estado === 'JUGANDO' && l.abierto && this.lavaderoEn(this.ratonX, this.ratonY) === l) {
+            ctx.save();
+            ctx.strokeStyle = l.actividad === 'ENJUAGA' ? 'rgba(245, 158, 11, 0.7)' : 'rgba(56, 189, 248, 0.85)';
+            ctx.lineWidth = 3;
+            ctx.setLineDash([6, 4]);
+            ctx.beginPath();
+            ctx.roundRect(cx - 56, 326, 112, 108, 14);
+            ctx.stroke();
+            ctx.restore();
+        }
+
+        // Indicador vectorial de alerta de mega-fuga a presión
         if (l.fugaPresion && l.abierto) {
             ctx.save();
-            ctx.font = 'bold 11px "Segoe UI", sans-serif';
-            ctx.fillStyle = '#EF4444';
-            ctx.textAlign = 'center';
             const badgeY = 295 + Math.sin(this.relojTotal * 8) * 3;
-            ctx.fillText(l.toquesRestantes === 2 ? '⚠️ ¡MEGA-FUGA! (2 toques)' : '⚠️ ¡1 TOQUE MÁS!', cx, badgeY);
+            const restante = Math.ceil(6 - l.tiempoAbierto);
+            const txtFuga = l.urgente && restante > 0
+                ? `URGENTE ${restante} s · ${l.toquesRestantes} toques`
+                : l.toquesRestantes === 2 ? 'FUGA · 2 toques' : '1 toque más';
+            ctx.font = 'bold 11px "Segoe UI", sans-serif';
+            const twF = ctx.measureText(txtFuga).width + 24;
+            ctx.fillStyle = '#FEF2F2';
+            ctx.strokeStyle = '#EF4444';
+            ctx.lineWidth = 1.8;
+            ctx.beginPath();
+            ctx.roundRect(cx - twF / 2, badgeY - 11, twF, 20, 8);
+            ctx.fill();
+            ctx.stroke();
+
+            // Triángulo vectorial de alerta
+            const tx = cx - twF / 2 + 10;
+            ctx.fillStyle = '#EF4444';
+            ctx.beginPath();
+            ctx.moveTo(tx, badgeY - 6);
+            ctx.lineTo(tx + 6, badgeY + 4);
+            ctx.lineTo(tx - 6, badgeY + 4);
+            ctx.closePath();
+            ctx.fill();
+
+            ctx.fillStyle = '#B91C1C';
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(txtFuga, tx + 9, badgeY);
             ctx.restore();
         }
 
@@ -882,88 +953,107 @@ class GuardianAgua extends MinijuegoBase {
             ctx.stroke();
         }
 
-        // 3. Grifo de metal cromado con gradiente volumétrico
-        const gradCromo = ctx.createLinearGradient(cx + 18, 0, cx + 32, 0);
-        gradCromo.addColorStop(0, '#64748B');
-        gradCromo.addColorStop(0.25, '#CBD5E1');
-        gradCromo.addColorStop(0.5, '#FFFFFF');
-        gradCromo.addColorStop(0.85, '#94A3B8');
-        gradCromo.addColorStop(1, '#475569');
-
-        ctx.fillStyle = gradCromo;
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.roundRect(cx + 18, 358, 14, 64, 5);
-        ctx.fill();
-        ctx.stroke();
-
-        // Brazo curvado de cuello de cisne del caño
-        ctx.strokeStyle = '#CBD5E1';
-        ctx.lineWidth = 11;
-        ctx.lineCap = 'butt';
-        ctx.lineJoin = 'round';
-        ctx.beginPath();
-        ctx.moveTo(cx + 25, 364);
-        ctx.quadraticCurveTo(cx + 25, 348, cx + 12, 348);
-        ctx.lineTo(cx + 6, 348);
-        ctx.quadraticCurveTo(cx, 348, cx, 362);
-        ctx.lineTo(cx, 374);
-        ctx.stroke();
-
-        // Brillo superior del tubo cromado
-        ctx.strokeStyle = '#FFFFFF';
-        ctx.lineWidth = 4;
-        ctx.stroke();
-
-        // Contorno exterior nítido del caño
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        ctx.moveTo(cx + 25, 364);
-        ctx.quadraticCurveTo(cx + 25, 348, cx + 12, 348);
-        ctx.lineTo(cx + 6, 348);
-        ctx.quadraticCurveTo(cx, 348, cx, 362);
-        ctx.lineTo(cx, 374);
-        ctx.stroke();
-
-        // Boquilla aireadora en el pico del grifo
-        ctx.fillStyle = '#F59E0B';
-        ctx.beginPath();
-        ctx.roundRect(cx - 4, 372, 8, 4, 1.5);
-        ctx.fill();
-
-        // 4. Manija giratoria en cruz (roja de alerta si está abierta, azul de ahorro si está cerrada)
-        const mx = cx + 25, my = 344;
         ctx.save();
-        ctx.translate(mx, my);
-        ctx.rotate(l.giroManija * Math.PI * 0.75 + (l.abierto ? 0.6 : 0));
-
-        const colorManija = l.abierto ? '#EF4444' : '#0284C7';
-        ctx.strokeStyle = '#0F172A';
-        ctx.lineWidth = 10;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
-        ctx.moveTo(0, -16); ctx.lineTo(0, 16);
-        ctx.stroke();
-
-        ctx.strokeStyle = colorManija;
-        ctx.lineWidth = 6.5;
-        ctx.beginPath();
-        ctx.moveTo(-15, 0); ctx.lineTo(15, 0);
-        ctx.moveTo(0, -15); ctx.lineTo(0, 15);
-        ctx.stroke();
-
-        // Núcleo central de la manija
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
-        ctx.fill();
+        ctx.translate(cx + 45, 0);
+        ctx.scale(-1, 1);
+        const metal = this.pintarSprite(ctx, 'grifo', -7, 310, 55, 67);
         ctx.restore();
+        if (!metal) {
+            // 3. Grifo de metal cromado con gradiente volumétrico
+            const gradCromo = ctx.createLinearGradient(cx + 18, 0, cx + 32, 0);
+            gradCromo.addColorStop(0, '#64748B');
+            gradCromo.addColorStop(0.25, '#CBD5E1');
+            gradCromo.addColorStop(0.5, '#FFFFFF');
+            gradCromo.addColorStop(0.85, '#94A3B8');
+            gradCromo.addColorStop(1, '#475569');
 
-        // 5. Chorro de agua cristalina y salpicaduras si está abierto
-        if (l.abierto) {
+            ctx.fillStyle = gradCromo;
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.roundRect(cx + 18, 358, 14, 64, 5);
+            ctx.fill();
+            ctx.stroke();
+
+            // Brazo curvado de cuello de cisne del caño
+            ctx.strokeStyle = '#CBD5E1';
+            ctx.lineWidth = 11;
+            ctx.lineCap = 'butt';
+            ctx.lineJoin = 'round';
+            ctx.beginPath();
+            ctx.moveTo(cx + 25, 364);
+            ctx.quadraticCurveTo(cx + 25, 348, cx + 12, 348);
+            ctx.lineTo(cx + 6, 348);
+            ctx.quadraticCurveTo(cx, 348, cx, 362);
+            ctx.lineTo(cx, 374);
+            ctx.stroke();
+
+            // Brillo superior del tubo cromado
+            ctx.strokeStyle = '#FFFFFF';
+            ctx.lineWidth = 4;
+            ctx.stroke();
+
+            // Contorno exterior nítido del caño
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 2.2;
+            ctx.beginPath();
+            ctx.moveTo(cx + 25, 364);
+            ctx.quadraticCurveTo(cx + 25, 348, cx + 12, 348);
+            ctx.lineTo(cx + 6, 348);
+            ctx.quadraticCurveTo(cx, 348, cx, 362);
+            ctx.lineTo(cx, 374);
+            ctx.stroke();
+
+            // Boquilla aireadora en el pico del grifo
+            ctx.fillStyle = '#F59E0B';
+            ctx.beginPath();
+            ctx.roundRect(cx - 4, 372, 8, 4, 1.5);
+            ctx.fill();
+
+            // 4. Manija giratoria en cruz (roja de alerta si está abierta, azul de ahorro si está cerrada)
+            const mx = cx + 25, my = 344;
+            ctx.save();
+            ctx.translate(mx, my);
+            ctx.rotate(l.giroManija * Math.PI * 0.75 + (l.abierto ? 0.6 : 0));
+
+            const colorManija = l.abierto ? '#EF4444' : '#0284C7';
+            ctx.strokeStyle = '#0F172A';
+            ctx.lineWidth = 10;
+            ctx.lineCap = 'round';
+            ctx.beginPath();
+            ctx.moveTo(-16, 0); ctx.lineTo(16, 0);
+            ctx.moveTo(0, -16); ctx.lineTo(0, 16);
+            ctx.stroke();
+
+            ctx.strokeStyle = colorManija;
+            ctx.lineWidth = 6.5;
+            ctx.beginPath();
+            ctx.moveTo(-15, 0); ctx.lineTo(15, 0);
+            ctx.moveTo(0, -15); ctx.lineTo(0, 15);
+            ctx.stroke();
+
+            // Núcleo central de la manija
+            ctx.fillStyle = '#FFFFFF';
+            ctx.beginPath();
+            ctx.arc(0, 0, 4.5, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+        } else {
+            const color = l.abierto ? (l.actividad === 'ENJUAGA' ? '#F5CD7C' : '#F8755B') : '#7BF4CD';
+            const pulso = l.abierto && this.movimientoDecorativo ? 1 + Math.sin(this.relojTotal * 5) * .28 : 1;
+            ctx.save();
+            ctx.fillStyle = color;
+            ctx.shadowColor = color;
+            ctx.shadowBlur = 6;
+            ctx.beginPath();
+            ctx.arc(cx + 24, 337, 4.5 * pulso + l.giroManija * 2, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
+
+        // 5. Chorro de agua cristalina y salpicaduras si está abierto (solo si no es goteo)
+        if (l.abierto && !l.goteo) {
             // Chorro principal
             const gradChorro = ctx.createLinearGradient(cx - 4, 376, cx + 4, this.MESA_Y + 2);
             gradChorro.addColorStop(0, '#BAE6FD');
@@ -990,8 +1080,8 @@ class GuardianAgua extends MinijuegoBase {
             }
         }
 
-        // 6. Fuga de agua en tubería si tiene avería
-        if (l.fuga) {
+        // 6. Fuga de agua en tubería si tiene avería a presión
+        if (l.fugaPresion && l.abierto) {
             // Chorro de fuga en el codo inferior
             ctx.strokeStyle = '#38BDF8';
             ctx.lineWidth = 2.5;
@@ -1011,206 +1101,59 @@ class GuardianAgua extends MinijuegoBase {
     }
 
     dibujarNino(ctx, l) {
-        if (l.actividad === 'NADA' && l.salida <= 0) return;
+        const seVa = l.actividad === 'NADA';
+        if (seVa && l.salida <= 0) return;
+
+        const acciones = {
+            CEPILLA: { sprite: 'alumno-cepilla', rotulo: 'Se cepilla' },
+            ENJABONA: { sprite: 'alumno-enjabona', rotulo: 'Se enjabona' },
+            ENJUAGA: { sprite: 'alumno-enjuaga', rotulo: 'Se enjuaga' }
+        };
+        const accion = acciones[l.actividad];
+        const presencia = seVa ? l.salida / .45 : l.aparicion;
+        const camina = seVa || l.aparicion < .62;
+        const t = this.movimientoDecorativo ? this.tiempoJuego : 0;
+        const paso = Math.sin(t * (camina ? 27 : 5) + l.cx);
+        const x = l.cx - 19 + (seVa ? 46 : -38) * (1 - presencia);
+        const y = this.PISO_NINO_Y - 18;
+        ctx.save();
+        ctx.globalAlpha = .25 + presencia * .75;
+        ctx.fillStyle = 'rgba(13,42,63,.32)';
+        ctx.beginPath();
+        ctx.ellipse(x, y - 1, 28, 6, 0, 0, Math.PI * 2);
+        ctx.fill();
 
         ctx.save();
-        const alfa = l.actividad !== 'NADA' ? l.aparicion : l.salida / 0.45;
-        ctx.globalAlpha = Math.max(0, Math.min(1, alfa));
-
-        // Entran caminando desde la izquierda
-        const recorrido = l.actividad !== 'NADA' ? 1 - l.aparicion : 1 - l.salida / 0.45;
-        const nx = (l.cx - 46) - recorrido * 70;
-        const paso = recorrido > 0.02 ? Math.sin(this.relojTotal * 14) * 6 : 0;
-        const s = this.ESCALA_NINO;
-
-        ctx.translate(nx, this.PISO_NINO_Y);
-
-        // Movimiento de brazos según la actividad
-        const mueve = Math.sin(this.relojTotal * 14);
-        let bdx = 6, bdy = 13;
-        if (l.actividad === 'CEPILLA') { bdx = 8 + mueve * 1.5; bdy = -15; }
-        else if (l.actividad === 'ENJABONA') { bdx = 13 + mueve * 2; bdy = -1; }
-        else if (l.actividad === 'ENJUAGA') { bdx = 17; bdy = -28 + mueve; }
-
-        // Sombra
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.2)';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 16 * s * 0.5, 6, 0, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Piernas
-        ctx.fillStyle = '#2E3A59';
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.roundRect(-7, -24, 6, 24 + paso * 0.3, 3);
-        ctx.roundRect(2, -24, 6, 24 - paso * 0.3, 3);
-        ctx.fill();
-        ctx.stroke();
-
-        // Torso / Polo del niño
-        ctx.fillStyle = l.ninoColorPolo;
-        ctx.beginPath();
-        ctx.roundRect(-9, -54, 20, 32, 6);
-        ctx.fill();
-        ctx.stroke();
-
-        // Brazo trasero
-        ctx.fillStyle = l.ninoColorPiel;
-        ctx.beginPath();
-        ctx.roundRect(-4, -50, 7, 20, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        // Cabeza
-        ctx.fillStyle = l.ninoColorPiel;
-        ctx.beginPath();
-        ctx.arc(2, -70, 15, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Pelo
-        ctx.fillStyle = l.ninoColorPelo;
-        ctx.beginPath();
-        ctx.arc(2, -74, 15, Math.PI, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Ojo
-        ctx.fillStyle = '#2A2340';
-        ctx.beginPath();
-        ctx.arc(8, -70, 2.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Brazo delantero en acción
-        ctx.fillStyle = l.ninoColorPiel;
-        ctx.beginPath();
-        ctx.roundRect(bdx - 2, -50 + bdy, 8, 20, 4);
-        ctx.fill();
-        ctx.stroke();
-
-        // Reacción animada de gratitud con corazoncito al cerrar el caño
-        if (l.gracias > 0) {
-            ctx.save();
-            ctx.font = 'bold 15px "Segoe UI", sans-serif';
-            ctx.textAlign = 'center';
-            const heartY = -92 - Math.sin((1.3 - l.gracias) * 4) * 12;
-            ctx.fillText('❤️', 4, heartY);
-            ctx.font = 'bold 9px "Segoe UI", sans-serif';
-            ctx.fillStyle = '#10B981';
-            ctx.fillText('¡Ahorro!', 4, heartY - 12);
-            ctx.restore();
-        }
-
-        // Accesorios de acción: Cepillo, Jabón o Espuma
-        const manoX = bdx + 2, manoY = -40 + bdy;
-
-        if (l.actividad === 'CEPILLA') {
-            // Cepillo de dientes en mano
-            ctx.save();
-            ctx.translate(manoX, manoY);
-            ctx.rotate(-0.5);
-            ctx.fillStyle = '#4FC3F7';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.roundRect(-3, -4, 24, 6, 3);
-            ctx.fill();
-            ctx.stroke();
-
-            // Cerdas blancas con espuma
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.roundRect(16, -8, 8, 8, 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.restore();
-
-            // Espuma en la boca del niño
-            ctx.fillStyle = '#FFFFFF';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 1.2;
-            for (let i = 0; i < 3; i++) {
-                const r = 3 + i * 0.8;
-                ctx.beginPath();
-                ctx.arc(10 + i * 4, -62 + Math.sin(this.relojTotal * 6 + i) * 1.5, r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
-        } else if (l.actividad === 'ENJABONA') {
-            // Burbujas de jabón flotando alrededor de las manos
-            ctx.fillStyle = 'rgba(255, 255, 255, 0.85)';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 1.2;
-            for (let i = 0; i < 4; i++) {
-                const ang = this.relojTotal * 2.5 + i * 1.5;
-                const r = 3 + (i % 2) * 2;
-                const bx = manoX + Math.cos(ang) * 12;
-                const by = manoY + Math.sin(ang) * 8;
-                ctx.beginPath();
-                ctx.arc(bx, by, r, 0, Math.PI * 2);
-                ctx.fill();
-                ctx.stroke();
-            }
-        }
-
-        // Globo de diálogo sobre la cabeza del niño
-        if (l.actividad !== 'NADA') {
-            const bx = 4, by = -105;
-            this.dibujarBurbujaAccion(ctx, bx, by, l.actividad, l.gracias > 0);
-        }
-
+        ctx.translate(x, y - (this.movimientoDecorativo ? Math.abs(paso) * (camina ? 5 : 2) : 0));
+        if (this.movimientoDecorativo) ctx.rotate(paso * (camina ? .065 : .025));
+        this.pintarSprite(ctx, camina ? 'alumno-camina' : accion.sprite, -56, -139, 112, 139);
         ctx.restore();
-    }
 
-    dibujarBurbujaAccion(ctx, x, y, actividad, gracias) {
-        ctx.fillStyle = '#FFFFFF';
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, y, 16, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        if (!camina && this.movimientoDecorativo) {
+            const espuma = l.actividad === 'ENJABONA';
+            for (let i = 0; i < 5; i++) {
+                const avance = (t * 1.25 + i / 5) % 1;
+                const bx = x + 15 + Math.sin(i * 2 + avance * 3) * 12;
+                const by = y - (espuma ? 82 : 105) - avance * 23;
+                ctx.globalAlpha = (1 - avance) * .83;
+                ctx.fillStyle = espuma ? '#F1FCFF' : '#A7E5FF';
+                ctx.strokeStyle = '#28799D';
+                ctx.lineWidth = 1;
+                ctx.beginPath();
+                ctx.arc(bx, by, 2 + i * .43, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+            }
+        }
+        ctx.restore();
 
-        if (gracias) {
-            // Corazón vectorial de agradecimiento
-            this.dibujarCorazonForma(ctx, x, y - 2, 7, '#FF4D6D', '#2A2340');
-        } else if (actividad === 'CEPILLA') {
-            // Cepillo vectorial
-            ctx.save();
-            ctx.translate(x - 2, y + 2);
-            ctx.rotate(-0.6);
-            ctx.fillStyle = '#4FC3F7';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.roundRect(-8, -2, 16, 4, 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.roundRect(4, -5, 5, 4, 1);
-            ctx.fill();
-            ctx.stroke();
-            ctx.restore();
-        } else if (actividad === 'ENJABONA') {
-            // Pastilla de jabón con burbujas
-            ctx.fillStyle = '#F8BBD0';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 1.4;
-            ctx.beginPath();
-            ctx.roundRect(x - 8, y - 4, 16, 9, 3);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(x + 2, y - 7, 3, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        } else {
-            // Gota de agua vectorial
-            ctx.fillStyle = '#3BA3D9';
-            this.dibujarFormaGota(ctx, x, y + 2, 6);
+        if (accion) {
+            const espera = l.actividad === 'ENJUAGA';
+            const instruccion = espera ? 'espera' : l.abierto ? 'cierra el caño' : 'caño cerrado';
+            const rotulo = l.gracias > 0 ? '¡Gracias!' : `${accion.rotulo} · ${instruccion}`;
+            const desperdicio = !espera && l.abierto;
+            const fondo = espera ? '#DBF5FF' : desperdicio ? '#FFEBD0' : '#F3FADA';
+            this.dibujarPildora(ctx, rotulo, l.cx, this.PISO_NINO_Y - 3, fondo, '#21424D');
         }
     }
 

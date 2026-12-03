@@ -7,8 +7,26 @@
  */
 
 class LimpiezaMonstruosa extends MinijuegoBase {
+    static sprites;
+    static siluetaPolo = new Path2D(
+        'M42 29 Q52 31 59 35 L66 32 Q72 35 72 44 L73 50 L74 56 Q58 60 35 57 L38 54 L53 49 Q57 46 55 43 L51 36 Z ' +
+        'M20 42 Q23 36 33 33 Q38 34 43 42 L35 44 Q27 45 20 42 Z'
+    );
+
+    static prepararSprites() {
+        if (this.sprites) return this.sprites;
+        const nombres = ['jugador', 'plastico', 'papel', 'metal', 'botellin', 'cajeton', 'latox', 'vasito', 'periodicon', 'atunin'];
+        this.sprites = Object.fromEntries(nombres.map(nombre => {
+            const imagen = new Image();
+            imagen.src = `assets/plaza-${nombre}.webp`;
+            return [nombre, imagen];
+        }));
+        return this.sprites;
+    }
+
     constructor(canvas, tipoJuegoId = 'LIMPIEZA') {
         super(canvas, tipoJuegoId);
+        this.spritesPlaza = LimpiezaMonstruosa.prepararSprites();
 
         // Constantes del mapa de la plaza
         this.MIN_X = 84;
@@ -54,6 +72,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.animPaso = 0;
         this.mirandoDerecha = true;
         this.caminando = false;
+        this.polvoPaso = 0;
         this.destinoRaton = null;
         this.vidas = 3;
         this.invulnerable = 0;
@@ -61,6 +80,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         // Mochila de monstruos
         this.mochila = [];
+        this.materialesCircuito = new Set();
         this.tachoFrente = null;
         this.esperaTacho = 0;
         this.entregaHecha = false;
@@ -81,6 +101,11 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             { x: 870, y: 300 }, { x: 130, y: 300 },
             { x: 500, y: 500 }, { x: 220, y: 470 }, { x: 780, y: 470 }
         ];
+    }
+
+    aplicarPoderMision(duracion) {
+        this.tiempoPoder = Math.max(this.tiempoPoder, duracion);
+        return true;
     }
 
     usaCorazones() {
@@ -115,6 +140,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.tiempoPoder = 0;
 
         this.mochila = [];
+        this.materialesCircuito.clear();
         this.tachoFrente = null;
         this.esperaTacho = 0;
         this.entregaHecha = false;
@@ -161,7 +187,10 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             const retoMat = this.def.retos.find(r => r.clave === m.material);
             const faltaEsp = retoEsp ? (this.progresoRetos[m.id] || 0) < retoEsp.meta : false;
             const faltaMat = retoMat ? (this.progresoRetos[m.material] || 0) < retoMat.meta : false;
-            return faltaEsp || faltaMat;
+            const circuito = this.def.retos.find(r => r.clave === 'CIRCUITO');
+            const materialPendiente = circuito && this.progresoRetos.CIRCUITO < circuito.meta
+                && !this.materialesCircuito.has(m.material);
+            return faltaEsp || faltaMat || materialPendiente;
         });
 
         const fuente = (necesarios.length > 0 && Math.random() < 0.65) ? necesarios : disponibles;
@@ -224,6 +253,12 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
     actualizar(dt) {
         this.moverJugador(dt);
+        for (let i = this.ecoBurbujas.length - 1; i >= 0; i--) {
+            const burbuja = this.ecoBurbujas[i];
+            if (Math.hypot(this.jx - burbuja.x, this.jy - 23 - burbuja.y) <= burbuja.radio + 18) {
+                this.explotarEcoBurbuja(burbuja, i);
+            }
+        }
         this.moverMonstruos(dt);
         this.moverLodos(dt);
         this.actualizarEstrella(dt);
@@ -276,6 +311,11 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.medidor = this.vidas / 3;
     }
 
+    alTeclaPresionada(codigo) {
+        // El movimiento se actualiza por fotograma mientras se mantiene la flecha.
+        return ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(codigo);
+    }
+
     moverJugador(dt) {
         let dx = 0, dy = 0;
 
@@ -310,7 +350,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                 enLodo = true;
                 if (this.ralentizadoLodo <= 0) {
                     this.crearChispas(this.jx, this.jy, '#78350F', 5);
-                    this.crearTextoFlotante('💦 Lodo (-30% vel)', this.jx, this.jy - 45, '#92400E', 0.8);
+                    this.crearTextoFlotante('Lodo (-30% vel)', this.jx, this.jy - 45, '#92400E', 0.85);
                 }
                 this.ralentizadoLodo = 0.5;
                 break;
@@ -341,6 +381,12 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         this.jy = ny;
         if (dx !== 0) this.mirandoDerecha = dx > 0;
         this.animPaso += dt * 14;
+        this.polvoPaso -= dt;
+        if (this.movimientoDecorativo && this.polvoPaso <= 0) {
+            this.polvoPaso = .18;
+            const colorPiso = enLodo ? '#B88759' : '#FCE4B4';
+            this.crearChispas(this.jx - dx * 9, this.jy - dy * 9, colorPiso, 2);
+        }
     }
 
     moverMonstruos(dt) {
@@ -400,7 +446,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                         this.puntaje += 25;
                         this.racha += 2;
                         this.activarFrenesi(7.0);
-                        this.crearTextoFlotante('★ ¡RESIDUO DORADO! +25 ★', m.x, m.y - 45, '#F59E0B', 1.4);
+                        this.crearTextoFlotante('¡RESIDUO DORADO! +25', m.x, m.y - 45, '#F59E0B', 1.4);
                         window.audioEco.estrella();
                         this.mensajeToast = { texto: '¡Atrapaste un Residuo Dorado! ¡Fiebre Eco-Héroe activada!', esError: false, tiempo: 3.0 };
                     } else {
@@ -492,7 +538,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
             this.estallidos.push({ x: this.estrellaPos.x, y: this.estrellaPos.y - 30, texto: '+20 ¡SÚPER PODER!', vida: 1.0 });
             this.puntaje += 20;
-            this.crearTextoFlotante('⚡ ¡SUPER BOTAS TURBO + IMÁN!', this.jx, this.jy - 40, '#F59E0B', 1.35);
+            this.crearTextoFlotante('¡SUPER BOTAS TURBO + IMÁN!', this.jx, this.jy - 40, '#F59E0B', 1.35);
             this.hablarMascota('¡Superbotas aladas! ¡Los residuos vienen a ti!');
             this.mensajeToast = { texto: '¡Superbotas activadas! Velocidad máxima y atracción magnética.', esError: false, tiempo: 3.0 };
 
@@ -523,6 +569,10 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         if (!this.tachoFrente || this.entregaHecha || this.mochila.length === 0) return;
 
+        if (this.caminando) {
+            this.esperaTacho = 0;
+            return;
+        }
         this.esperaTacho += dt;
         if (this.esperaTacho < this.ESPERA_TACHO) return;
 
@@ -540,6 +590,14 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             // Retos
             if (this.progresoRetos[m.id] !== undefined) this.progresoRetos[m.id]++;
             if (this.progresoRetos[m.material] !== undefined) this.progresoRetos[m.material]++;
+            if (this.progresoRetos.CIRCUITO !== undefined) {
+                this.materialesCircuito.add(m.material);
+                if (this.materialesCircuito.size === 3) {
+                    this.progresoRetos.CIRCUITO++;
+                    this.materialesCircuito.clear();
+                    this.crearTextoFlotante('¡Circuito de reciclaje!', 500, 258, '#FFD866', 1.2);
+                }
+            }
 
             this.registrarAcierto(null, 1, 10, t.x + t.w / 2, t.y - 15, `¡${ultimo.nombre.toUpperCase()}!`);
             this.estallidos.push({
@@ -566,8 +624,8 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
             this.mensajeToast = {
                 texto: depositados > 1
-                    ? `¡Bien! Reciclaste ${depositados} ${ultimo.nombre}. 💡 ${ecoPildora}`
-                    : `¡Bien! ${ultimo.nombre} va en ${t.material.titulo}. 💡 ${ecoPildora}`,
+                    ? `¡Bien! Reciclaste ${depositados} ${ultimo.nombre}. Dato: ${ecoPildora}`
+                    : `¡Bien! ${ultimo.nombre} va en ${t.material.titulo}. Dato: ${ecoPildora}`,
                 esError: false,
                 tiempo: 3.5
             };
@@ -588,12 +646,25 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         // Fase del cielo según el nivel:
         // 1-3 Mañana, 4-6 Tarde, 7-9 Atardecer, 10 Noche
         const fase = this.nivelNumero <= 3 ? 0 : (this.nivelNumero <= 6 ? 1 : (this.nivelNumero <= 9 ? 2 : 3));
-        this.dibujarCielo(ctx, fase);
+        const ilustrada = this.dibujarPaisaje(ctx, this.ESC_X, this.ESC_Y, this.ESC_W, this.ESC_H, 1, .92);
+        if (!ilustrada) this.dibujarCielo(ctx, fase);
+        else {
+            const luz = ctx.createLinearGradient(0, this.ESC_Y, 0, this.ESC_ABA);
+            const superior = ['#F6CC9122', '#E8A76026', '#8B4E624F', '#172B5AB3'];
+            const inferior = ['#61452923', '#70452C25', '#6345544D', '#171E48AB'];
+            luz.addColorStop(0, superior[fase]);
+            luz.addColorStop(.54, fase < 3 ? '#FFE0AB0A' : '#242A6266');
+            luz.addColorStop(1, inferior[fase]);
+            ctx.fillStyle = luz;
+            ctx.fillRect(this.ESC_X, this.ESC_Y, this.ESC_W, this.ESC_H);
+        }
 
         // Nubes
-        for (let i = 0; i < 4; i++) {
-            const nx = ((i * 280 + this.relojTotal * 12) % 1160) - 80;
-            this.dibujarNube(ctx, nx, 136 + (i % 2) * 14, 0.65 + (i % 3) * 0.1);
+        if (!ilustrada) {
+            for (let i = 0; i < 4; i++) {
+                const nx = ((i * 280 + this.relojTotal * 12) % 1160) - 80;
+                this.dibujarNube(ctx, nx, 136 + (i % 2) * 14, 0.65 + (i % 3) * 0.1);
+            }
         }
 
         // Pájaros volando
@@ -610,16 +681,41 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         // Casas coloniales en el fondo
         const coloresCasas = ['#EE8FC4', '#FFD86B', '#93C0EE', '#F5A86B', '#93C0EE', '#EE8FC4', '#FFD86B'];
-        for (let i = 0; i < 7; i++) {
-            this.dibujarCasa(ctx, 118 + i * 127, coloresCasas[i]);
+        if (!ilustrada) {
+            for (let i = 0; i < 7; i++) {
+                this.dibujarCasa(ctx, 118 + i * 127, coloresCasas[i]);
+            }
         }
 
-        // Suelo de la plaza (adoquines de arena)
-        this.dibujarPlaza(ctx);
+        this.dibujarPlaza(ctx, ilustrada);
+        if (ilustrada) this.dibujarHojasAlViento(ctx, fase);
+        if (this.progresoRetos.CIRCUITO !== undefined) {
+            const faltan = Object.values(this.MATERIALES).filter(mat => !this.materialesCircuito.has(mat.id));
+            this.rotuloEscena(ctx, 'Faltan en esta vuelta: ' + faltan.map(mat => mat.titulo).join(' · '),
+                290, 121, { ancho: 420 });
+        }
+
+        // Marcador animado en el suelo al tocar/clicar un destino
+        if (this.destinoRaton && this.estado === 'JUGANDO') {
+            const pulsoDest = (this.relojTotal * 3) % 1;
+            ctx.save();
+            ctx.strokeStyle = 'rgba(16, 185, 129, ' + (1 - pulsoDest * 0.7) + ')';
+            ctx.lineWidth = 2.5;
+            ctx.beginPath();
+            ctx.ellipse(this.destinoRaton.x, this.destinoRaton.y, 10 + pulsoDest * 14, 5 + pulsoDest * 7, 0, 0, Math.PI * 2);
+            ctx.stroke();
+            ctx.fillStyle = 'rgba(16, 185, 129, 0.35)';
+            ctx.beginPath();
+            ctx.arc(this.destinoRaton.x, this.destinoRaton.y, 4, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+        }
 
         // Árboles que se mecen con el viento
-        this.dibujarArbol(ctx, 50, 310);
-        this.dibujarArbol(ctx, 950, 310);
+        if (!ilustrada) {
+            this.dibujarArbol(ctx, 50, 310);
+            this.dibujarArbol(ctx, 950, 310);
+        }
 
         // Tachos de reciclaje en la plataforma superior
         this.tachos.forEach(t => this.dibujarTacho(ctx, t));
@@ -634,6 +730,21 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                 ctx.font = 'bold 13px "Segoe UI", system-ui, sans-serif';
                 ctx.textAlign = 'center';
                 ctx.fillText('¡PODER!', this.estrellaPos.x, this.estrellaPos.y + 40);
+            }
+        }
+
+        if (this.tiempoPoderMision > 0 && this.movimientoDecorativo) {
+            const t = this.relojTotal;
+            for (let i = 0; i < 4; i++) {
+                const onda = (t * 1.45 + i / 4) % 1;
+                ctx.save();
+                ctx.globalAlpha = (1 - onda) * .50;
+                ctx.strokeStyle = '#FFF2AF';
+                ctx.lineWidth = 2;
+                ctx.beginPath();
+                ctx.ellipse(this.jx, this.jy, 23 + 91 * onda, 8 + 39 * onda, 0, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
             }
         }
 
@@ -683,6 +794,35 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         // Indicador de Invasión y Mochila en el lateral inferior
         this.dibujarBarraInvasion(ctx);
         this.dibujarRanurasMochila(ctx);
+
+        // Efecto ambiental climático para niveles maestros 11 (Viento Paracas) y 12 (Huacachina)
+        if (this.nivelNumero === 11) {
+            ctx.save();
+            ctx.strokeStyle = 'rgba(253, 230, 138, 0.32)';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            for (let i = 0; i < 12; i++) {
+                const vx = ((this.relojTotal * 420 + i * 117) % (this.ESC_W + 180)) - 90 + this.ESC_X;
+                const vy = this.ESC_Y + 40 + ((i * 63) % (this.ESC_H - 80));
+                ctx.beginPath();
+                ctx.moveTo(vx, vy);
+                ctx.lineTo(vx + 55, vy + 10);
+                ctx.stroke();
+            }
+            ctx.restore();
+        } else if (this.nivelNumero === 12) {
+            ctx.save();
+            for (let i = 0; i < 8; i++) {
+                const lx = this.ESC_X + 60 + ((i * 123 + Math.sin(this.relojTotal + i) * 35) % (this.ESC_W - 120));
+                const ly = this.ESC_Y + 130 + ((i * 71 + Math.cos(this.relojTotal * 1.4 + i) * 24) % (this.ESC_H - 170));
+                const alphaL = 0.25 + 0.35 * Math.abs(Math.sin(this.relojTotal * 2.5 + i));
+                ctx.fillStyle = `rgba(250, 204, 21, ${alphaL.toFixed(2)})`;
+                ctx.beginPath();
+                ctx.arc(lx, ly, 3.2, 0, Math.PI * 2);
+                ctx.fill();
+            }
+            ctx.restore();
+        }
     }
 
     dibujarCielo(ctx, fase) {
@@ -1025,7 +1165,41 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         ctx.restore();
     }
 
-    dibujarPlaza(ctx) {
+    dibujarHojasAlViento(ctx, fase) {
+        ctx.save();
+        const viento = this.nivelNumero >= 11 ? 1.9 : 1;
+        for (let i = 0; i < 13; i++) {
+            const t = this.relojTotal + i * 3.77;
+            const x = (13 * viento * t) % 1076 - 55;
+            const y = 270 + i * 23 + Math.sin(t * 1.5) * 18;
+            ctx.save();
+            ctx.translate(x, y);
+            ctx.rotate(Math.sin(t * 1.9) + t * .4);
+            ctx.globalAlpha = .41;
+            ctx.fillStyle = fase === 3 ? '#A0AD75' : ['#AD7339', '#7C9347', '#C3A14F'][i % 3];
+            ctx.beginPath();
+            ctx.moveTo(-6, 0); ctx.quadraticCurveTo(0, -5, 7, 0);
+            ctx.quadraticCurveTo(1, 4, -6, 0); ctx.fill();
+            ctx.restore();
+        }
+        ctx.restore();
+    }
+
+    dibujarSombraSuelo(ctx, x, y, ancho, alto, fuerza = .44) {
+        if (ancho <= 0) return;
+        ctx.save();
+        ctx.translate(x, y);
+        ctx.scale(1, alto / ancho);
+        const sombra = ctx.createRadialGradient(0, 0, 1, 0, 0, ancho);
+        sombra.addColorStop(0, `rgba(39, 30, 31, ${fuerza})`);
+        sombra.addColorStop(.55, `rgba(39, 30, 31, ${fuerza * .68})`);
+        sombra.addColorStop(1, 'rgba(39, 30, 31, 0)');
+        ctx.fillStyle = sombra;
+        ctx.beginPath(); ctx.arc(0, 0, ancho, 0, 2 * Math.PI); ctx.fill();
+        ctx.restore();
+    }
+
+    dibujarPlaza(ctx, ilustrada) {
         ctx.save();
 
         // 1. Explanada de la Plaza de Armas de Ica con pavimento colonial de terracota
@@ -1035,49 +1209,44 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         gradPlaza.addColorStop(0.85, '#CFB284');
         gradPlaza.addColorStop(1, '#BFA070');
 
-        ctx.fillStyle = gradPlaza;
-        ctx.beginPath();
-        ctx.roundRect(64, 214, 872, 350, 28);
-        ctx.fill();
-
-        // Borde exterior de piedra tallada con relieve 3D
-        ctx.strokeStyle = '#1E293B';
-        ctx.lineWidth = 3;
-        ctx.stroke();
-
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.4)';
-        ctx.lineWidth = 1.5;
-        ctx.beginPath();
-        ctx.roundRect(66, 216, 868, 346, 26);
-        ctx.stroke();
+        if (!ilustrada) {
+            ctx.fillStyle = gradPlaza;
+            ctx.beginPath();
+            ctx.roundRect(64, 214, 872, 350, 28);
+            ctx.fill();
+            ctx.strokeStyle = '#43362D';
+            ctx.lineWidth = 3;
+            ctx.stroke();
+        }
 
         // 2. Rosetón / medallón geométrico central de adoquines coloniales
-        const medX = 500, medY = 410;
-        ctx.strokeStyle = 'rgba(168, 142, 108, 0.4)';
+        const medX = 500, medY = 439;
+        const relieve = ilustrada ? .62 : 1;
+        ctx.strokeStyle = ilustrada ? 'rgba(111, 57, 37, 0.15)' : 'rgba(168, 142, 108, 0.4)';
         ctx.lineWidth = 2;
         ctx.beginPath();
-        ctx.arc(medX, medY, 120, 0, Math.PI * 2);
+        ctx.ellipse(medX, medY, 120, 120 * relieve, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(medX, medY, 80, 0, Math.PI * 2);
+        ctx.ellipse(medX, medY, 80, 80 * relieve, 0, 0, Math.PI * 2);
         ctx.stroke();
         ctx.beginPath();
-        ctx.arc(medX, medY, 40, 0, Math.PI * 2);
+        ctx.ellipse(medX, medY, 40, 40 * relieve, 0, 0, Math.PI * 2);
         ctx.stroke();
 
         // Rayos de la estrella de la plaza
         for (let r = 0; r < 8; r++) {
             const ang = (r * Math.PI) / 4;
             ctx.beginPath();
-            ctx.moveTo(medX + Math.cos(ang) * 40, medY + Math.sin(ang) * 40);
-            ctx.lineTo(medX + Math.cos(ang) * 120, medY + Math.sin(ang) * 120);
+            ctx.moveTo(medX + Math.cos(ang) * 40, medY + Math.sin(ang) * 40 * relieve);
+            ctx.lineTo(medX + Math.cos(ang) * 120, medY + Math.sin(ang) * 120 * relieve);
             ctx.stroke();
         }
 
         // Líneas horizontales de juntas de cantería
         ctx.strokeStyle = 'rgba(168, 142, 108, 0.28)';
         ctx.lineWidth = 1.5;
-        for (let y = 260; y <= 530; y += 46) {
+        for (let y = 260; !ilustrada && y <= 530; y += 46) {
             ctx.beginPath();
             ctx.moveTo(80, y);
             ctx.lineTo(920, y);
@@ -1138,10 +1307,10 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         // Zócalo de granito
         const gradPlat = ctx.createLinearGradient(0, platY, 0, platY + platH);
-        gradPlat.addColorStop(0, '#E2E8F0');
-        gradPlat.addColorStop(0.3, '#CBD5E1');
-        gradPlat.addColorStop(0.85, '#94A3B8');
-        gradPlat.addColorStop(1, '#64748B');
+        gradPlat.addColorStop(0, '#DCC5A7');
+        gradPlat.addColorStop(0.27, '#B39A80');
+        gradPlat.addColorStop(0.87, '#786455');
+        gradPlat.addColorStop(1, '#53473C');
 
         ctx.fillStyle = gradPlat;
         ctx.beginPath();
@@ -1153,7 +1322,7 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         ctx.stroke();
 
         // Moldura dorada de demarcación "ZONA DE RECICLAJE ESCOLAR"
-        ctx.strokeStyle = '#F59E0B';
+        ctx.strokeStyle = '#F4BF69';
         ctx.lineWidth = 2;
         ctx.beginPath();
         ctx.roundRect(platX + 4, platY + 4, platW - 8, platH - 8, 14);
@@ -1229,10 +1398,14 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         }
 
         // 3. Sombra de contacto en la base del tacho
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.38)';
-        ctx.beginPath();
-        ctx.ellipse(t.x + t.w / 2, t.y + t.h + 3, t.w / 2 + 5, 9, 0, 0, Math.PI * 2);
-        ctx.fill();
+        this.dibujarSombraSuelo(ctx, t.x + t.w / 2, t.y + t.h + 4, t.w / 2 + 8, 12);
+
+        const imagen = this.spritesPlaza[t.material.id.toLowerCase()];
+        if (imagen.naturalWidth) {
+            this.dibujarTachoIlustrado(ctx, t, imagen);
+            ctx.restore();
+            return;
+        }
 
         // 4. Cuerpo cilíndrico del tacho con acabado metálico/plástico premium
         const gradCuerpo = ctx.createLinearGradient(t.x, 0, t.x + t.w, 0);
@@ -1315,6 +1488,147 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         ctx.restore();
     }
 
+    dibujarTachoIlustrado(ctx, t, imagen) {
+        ctx.drawImage(imagen, t.x - 3, t.y - 13, t.w + 6, t.h + 16);
+        const fuente = '#20383D';
+        const franja = ctx.createLinearGradient(0, t.y + 20, 0, t.y + 67);
+        franja.addColorStop(0, '#FFF6D6');
+        franja.addColorStop(1, '#DAC49D');
+        ctx.fillStyle = franja;
+        ctx.strokeStyle = '#6D533B';
+        ctx.lineWidth = 1.35;
+        ctx.beginPath();
+        ctx.roundRect(t.x + 11, t.y + 24, t.w - 21, 39, 5);
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = fuente;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.font = '900 15.5px system-ui, sans-serif';
+        ctx.fillText(t.material.titulo, t.x + t.w / 2, t.y + 37, t.w - 28);
+        ctx.font = '750 9px system-ui, sans-serif';
+        ctx.fillText(t.material.ejemplos, t.x + t.w / 2, t.y + 53, t.w - 28);
+    }
+
+    dibujarJugadorIlustrado(ctx, perfil) {
+        const parado = this.relojTotal * 2.5;
+        const paso = this.caminando ? this.animPaso : parado;
+        const salto = this.caminando ? Math.abs(Math.sin(paso)) * 4.7 : Math.sin(parado) * .75;
+        const alto = 111 + (this.caminando ? Math.sin(paso * 2) * 2.8 : 0);
+        const zancada = this.caminando && this.movimientoDecorativo ? Math.sin(paso) * 3.8 : 0;
+        ctx.save();
+        ctx.translate(2, -salto);
+        if (this.caminando) ctx.rotate(Math.sin(paso) * .057);
+        LimpiezaMonstruosa.dibujarAspecto(ctx, this.spritesPlaza.jugador, perfil, alto, zancada, Math.sin(this.relojTotal * 8) * 7);
+        ctx.restore();
+    }
+
+    static dibujarAspecto(ctx, imagen, perfil, alto = 111, zancada = 0, viento = 0) {
+        const ancho = alto * imagen.naturalWidth / imagen.naturalHeight;
+        const izquierda = -ancho * .53;
+        ctx.save();
+        if (perfil?.accesorio === 'CAPA') {
+            const tela = ctx.createLinearGradient(-44, -68, 4, -23);
+            tela.addColorStop(0, '#50D0A3'); tela.addColorStop(1, '#09524E');
+            ctx.fillStyle = tela;
+            ctx.strokeStyle = '#1C523F';
+            ctx.lineWidth = 1.4;
+            ctx.beginPath();
+            ctx.moveTo(-5, -62);
+            ctx.bezierCurveTo(-27 + viento, -53, -33 - viento, -43, -49, -27);
+            ctx.bezierCurveTo(-34, -21, -10, -35, 6, -50);
+            ctx.closePath(); ctx.fill(); ctx.stroke();
+        }
+
+        if (zancada) {
+            const corte = Math.round(imagen.naturalHeight * .77);
+            const franja = imagen.naturalHeight - corte;
+            const mitad = Math.floor(imagen.naturalWidth * .55);
+            const anchoIzquierdo = ancho * mitad / imagen.naturalWidth;
+            const altoFranja = alto * franja / imagen.naturalHeight;
+            ctx.drawImage(imagen, 0, 0, imagen.naturalWidth, corte,
+                izquierda, -alto, ancho, alto - altoFranja);
+            ctx.drawImage(imagen, 0, corte, mitad, franja,
+                izquierda + zancada * .44, -altoFranja, anchoIzquierdo, altoFranja - Math.max(0, zancada));
+            ctx.drawImage(imagen, mitad, corte, imagen.naturalWidth - mitad, franja,
+                izquierda + anchoIzquierdo - zancada * .44, -altoFranja, ancho - anchoIzquierdo, altoFranja - Math.max(0, -zancada));
+        } else ctx.drawImage(imagen, izquierda, -alto, ancho, alto);
+        if (perfil?.polo && COLORES_POLO[perfil.polo]) {
+            ctx.save();
+            ctx.translate(izquierda, -alto);
+            ctx.scale(ancho / 100, alto / 100);
+            ctx.globalCompositeOperation = 'multiply';
+            ctx.fillStyle = COLORES_POLO[perfil.polo].color;
+            ctx.fill(LimpiezaMonstruosa.siluetaPolo);
+            ctx.restore();
+        }
+        ctx.translate(izquierda, -alto);
+        ctx.scale(ancho / 155, alto / 320);
+        LimpiezaMonstruosa.dibujarAccesorioIlustrado(ctx, perfil?.accesorio);
+        ctx.restore();
+    }
+
+    // Los trazos comparten las coordenadas del personaje ilustrado de 155 × 320.
+    static formasAccesorios = Object.fromEntries(Object.entries({
+        GORRA: [
+            ['M39 39C40 24 54 10 70 5C88 -2 107 0 117 12C124 20 126 28 127 35C107 34 94 42 76 46C61 49 48 46 39 39Z', '#c83d38', '#662c28'],
+            ['M43 36C47 22 63 11 77 7C87 4 97 5 104 9C87 7 71 18 64 35C56 39 50 38 43 36Z', '#e96850'],
+            ['M76 45C91 36 109 32 127 33C139 32 146 33 147 36C148 40 135 44 122 44C106 43 95 50 81 49Z', '#a82e2c', '#662c28'],
+            ['M82 45C96 38 114 34 129 35Q139 34 143 36C133 39 117 39 105 42C95 44 90 47 82 45Z', '#e16752'],
+            ['M103 14Q109 16 113 23Q108 22 104 23Z', '#f9d2a3']
+        ],
+        VISERA: [
+            ['M43 43Q67 31 91 31Q111 29 126 29L130 35Q111 35 94 39Q64 40 47 50Z', '#25698f', '#193c53'],
+            ['M79 41Q105 32 128 33Q146 31 149 36Q149 42 132 45Q106 42 83 49Z', '#2c83b3', '#193c53'],
+            ['M89 43Q117 34 140 36Q133 39 119 39Q104 39 89 43Z', '#83c8dc']
+        ],
+        LENTES: [
+            ['M54 60L75 54M101 55Q105 52 111 55', null, '#533624'],
+            ['M75 53Q87 49 100 53L99 61Q97 68 87 68Q77 66 75 61Z', '#344d59b8', '#613f29'],
+            ['M110 53Q118 51 126 54L125 61Q123 67 117 67Q112 66 111 62Z', '#344d59b8', '#613f29'],
+            ['M80 55L90 53M114 55L120 54', null, '#ffe5ba']
+        ],
+        AUDIFONOS: [
+            ['M48 62C43 45 44 23 62 12C82 -2 101 3 114 17L118 24L113 28C105 14 95 10 85 11C65 13 53 29 55 56L56 65Z', '#423758', '#252237'],
+            ['M49 54Q58 51 63 58L65 68Q65 76 58 78Q49 78 45 70L44 61Q44 57 49 54Z', '#674691', '#252237'],
+            ['M49 58Q53 56 56 60L59 69Q58 74 54 74Q50 74 48 68L46 63Q46 60 49 58Z', '#a381be']
+        ],
+        SOMBRERO: [
+            ['M43 25Q48 15 55 12Q58 4 67 2Q77 0 85 5Q99 0 109 7Q116 12 122 26Q91 36 43 25Z', '#d4a05b', '#684831'],
+            ['M62 7Q75 0 86 8Q101 3 108 10L114 20Q92 14 66 24Z', '#e9bc79'],
+            ['M45 23Q78 23 117 18L122 24Q88 31 44 28Z', '#73527e'],
+            ['M17 34Q37 25 60 26Q94 25 117 22Q143 22 149 28Q151 36 132 39Q93 38 65 45Q29 48 17 40Q13 37 17 34Z', '#ddb274', '#684831'],
+            ['M24 35Q51 29 76 30Q111 24 139 27Q118 31 97 34Q62 40 33 39Z', '#f0c98e']
+        ],
+        CORONA: [
+            ['M46 42Q78 32 104 28Q119 26 130 28', null, '#5f4b29'],
+            ['M47 40Q46 27 36 24Q35 38 47 40ZM59 38Q63 24 55 16Q47 28 59 38ZM73 35Q80 24 75 13Q64 24 73 35ZM90 32Q98 20 94 10Q83 19 90 32ZM107 29Q116 23 117 14Q103 17 107 29ZM120 29Q129 24 135 20Q137 28 120 29Z', '#86a951', '#475e32'],
+            ['M57 39Q64 32 72 39Q64 46 57 39ZM79 33Q88 29 95 34Q88 41 79 33ZM102 29Q113 27 121 32Q112 38 102 29Z', '#c4b65e', '#666633']
+        ],
+        CAPA: [
+            ['M97 113Q103 108 109 114Q112 120 105 125Q98 126 96 120Z', '#d7ab59', '#5c522c'],
+            ['M101 115Q106 112 107 117Q106 122 102 122Q98 119 101 115Z', '#3a846e']
+        ]
+    }).map(([id, piezas]) =>
+        [id, piezas.map(([trazo, relleno, borde]) => ({ forma: new Path2D(trazo), relleno, borde }))]));
+
+    static dibujarAccesorioIlustrado(ctx, id) {
+        const piezas = LimpiezaMonstruosa.formasAccesorios[id];
+        if (!piezas) return;
+        ctx.lineWidth = 1.7;
+        ctx.lineJoin = 'round';
+        ctx.lineCap = 'round';
+        for (const { forma, relleno, borde } of piezas) {
+            if (relleno) {
+                ctx.fillStyle = relleno;
+                ctx.fill(forma);
+            }
+            if (borde) {
+                ctx.strokeStyle = borde;
+                ctx.stroke(forma);
+            }
+        }
+    }
+
     dibujarJugador(ctx) {
         if (this.invulnerable > 0 && Math.floor(this.relojTotal * 12) % 2 === 0) return;
 
@@ -1331,15 +1645,17 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             ctx.fill();
         }
 
-        // Sombra de contacto suave en el piso
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.3)';
-        ctx.beginPath();
-        ctx.ellipse(this.jx, this.jy, 20, 8, 0, 0, Math.PI * 2);
-        ctx.fill();
+        this.dibujarSombraSuelo(ctx, this.jx, this.jy + 1, 33, 12);
 
         ctx.save();
         ctx.translate(this.jx, this.jy);
         if (!this.mirandoDerecha) ctx.scale(-1, 1);
+        const perfil = window.storageEco?.obtenerPerfil();
+        if (this.spritesPlaza.jugador.naturalWidth) {
+            this.dibujarJugadorIlustrado(ctx, perfil);
+            ctx.restore();
+            return;
+        }
 
         const paso = this.caminando ? Math.sin(this.animPaso) * 7 : 0;
         const bob = this.caminando ? Math.abs(Math.sin(this.animPaso * 2)) * 3 : 0;
@@ -1379,8 +1695,6 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         dibujarZapato(-9, -6 - bob + paso * 0.4);
         dibujarZapato(2, -6 - bob - paso * 0.4);
-
-        const perfil = window.storageEco ? window.storageEco.obtenerPerfil() : null;
 
         // Capa de héroe ondeando en la espalda (si está equipada)
         if (perfil && perfil.accesorio === 'CAPA') {
@@ -1542,12 +1856,12 @@ class LimpiezaMonstruosa extends MinijuegoBase {
         ctx.stroke();
 
         // Accesorio equipado
-        this.dibujarAccesorio(ctx, perfil ? perfil.accesorio : 'NINGUNO', bob);
+        LimpiezaMonstruosa.dibujarAccesorio(ctx, perfil ? perfil.accesorio : 'NINGUNO', bob);
 
         ctx.restore();
     }
 
-    dibujarAccesorio(ctx, idAccesorio, bob = 0) {
+    static dibujarAccesorio(ctx, idAccesorio, bob = 0) {
         if (!idAccesorio || idAccesorio === 'NINGUNO') return;
 
         if (idAccesorio === 'GORRA') {
@@ -1707,14 +2021,27 @@ class LimpiezaMonstruosa extends MinijuegoBase {
             ctx.restore();
         }
 
-        // Sombra de contacto
-        ctx.fillStyle = 'rgba(15, 23, 42, 0.25)';
-        ctx.beginPath();
-        ctx.ellipse(0, 0, 18, 7, 0, 0, Math.PI * 2);
-        ctx.fill();
+        this.dibujarSombraSuelo(ctx, 0, 1, 25 * m.aparicion, 9, .43);
 
         const s = m.aparicion;
         ctx.scale(s, s);
+        const imagen = this.spritesPlaza[m.tipo.id.toLowerCase()];
+        if (imagen?.naturalWidth) {
+            const oscilacion = Math.sin(m.anim);
+            const salto = Math.abs(oscilacion) * 3.3;
+            const alto = 68 + oscilacion * 2;
+            const ancho = Math.min(76, alto * imagen.naturalWidth / imagen.naturalHeight);
+            ctx.translate(0, -salto);
+            ctx.rotate(oscilacion * .073);
+            if (Math.cos(m.angulo) < 0) ctx.scale(-1, 1);
+            if (m.esDorado) {
+                ctx.shadowColor = '#FFE379';
+                ctx.shadowBlur = 12;
+            }
+            ctx.drawImage(imagen, -ancho / 2, -alto, ancho, alto);
+            ctx.restore();
+            return;
+        }
 
         const paso = Math.sin(m.anim) * 5;
         ctx.strokeStyle = '#1E293B';
@@ -2118,16 +2445,19 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
         ctx.save();
         // Contenedor blanco con contorno de caricatura
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.94)';
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.5;
+        const cuero = ctx.createLinearGradient(0, y, 0, y + h);
+        cuero.addColorStop(0, '#24564D');
+        cuero.addColorStop(1, '#162F34');
+        ctx.fillStyle = cuero;
+        ctx.strokeStyle = '#EDC988';
+        ctx.lineWidth = 1.8;
         ctx.beginPath();
-        ctx.roundRect(x, y, boxW, h, 14);
+        ctx.roundRect(x, y, boxW, h, 12);
         ctx.fill();
         ctx.stroke();
 
         // Texto del encabezado de la mochila
-        ctx.fillStyle = '#2A2340';
+        ctx.fillStyle = '#FFF0CC';
         ctx.font = '900 12px "Segoe UI", system-ui, sans-serif';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'middle';
@@ -2145,8 +2475,8 @@ class LimpiezaMonstruosa extends MinijuegoBase {
 
             if (!m) {
                 // Ranura vacía (líneas discontinuas sutiles)
-                ctx.fillStyle = 'rgba(241, 245, 249, 0.75)';
-                ctx.strokeStyle = '#94A3B8';
+                ctx.fillStyle = '#15343B';
+                ctx.strokeStyle = '#709184';
                 ctx.lineWidth = 1.8;
                 ctx.setLineDash([3, 3]);
                 ctx.beginPath();
@@ -2174,7 +2504,11 @@ class LimpiezaMonstruosa extends MinijuegoBase {
                 // Dibujar el icono gráfico representativo del residuo
                 const cx = sx + slotTam / 2;
                 const cy = sy + (slotTam - 4) / 2 - (hovered ? 2 : 0);
-                this.dibujarMiniIconoResiduo(ctx, m.id, cx, cy);
+                const imagen = this.spritesPlaza[m.id.toLowerCase()];
+                if (imagen?.naturalWidth) {
+                    const ancho = Math.min(25, 26 * imagen.naturalWidth / imagen.naturalHeight);
+                    ctx.drawImage(imagen, cx - ancho / 2, cy - 13, ancho, 26);
+                } else this.dibujarMiniIconoResiduo(ctx, m.id, cx, cy);
 
                 // Insignia "1º" sobre la primera ranura para remarcar el orden
                 if (esPrimero) {

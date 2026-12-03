@@ -10,11 +10,35 @@ class AppEcoRescate {
         this.canvas = document.getElementById('lienzoJuego');
 
         this.inicializarElementos();
+        this.imagenAvatarTienda = new Image();
+        this.imagenAvatarTienda.addEventListener('load', () => {
+            if (this.modalTienda.open) this.seleccionarCategoriaTienda(this.categoriaTienda);
+        });
+        this.imagenAvatarTienda.src = 'assets/plaza-jugador.webp';
+        this.construirTarjetasMisiones();
+        this.construirListaPracticas();
         this.vincularEventos();
         this.comprobarEstudiante();
-        if (window.location.hash === '#tienda') {
-            this.abrirTienda();
-        }
+        this.abrirRuta();
+        window.addEventListener('hashchange', () => this.abrirRuta());
+    }
+
+    static textoHTML(valor) {
+        const entidades = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+        return String(valor ?? '').replace(/[&<>"']/g, c => entidades[c]);
+    }
+
+    abrirRuta() {
+        const ruta = window.location.hash;
+        if (ruta === '#tienda') this.abrirTienda();
+        const juego = /^#juego-([A-Z]+)$/i.exec(ruta)?.[1].toUpperCase();
+        if (juego && Object.hasOwn(JUEGOS, juego)) this.lanzarNivel(juego, 1);
+    }
+
+    perfilParaJugar() {
+        const perfil = window.storageEco.obtenerPerfil();
+        if (!perfil) this.abrirModalRegistro('ESTUDIANTE');
+        return perfil;
     }
 
     // Generadores de íconos SVG reutilizables
@@ -82,9 +106,6 @@ class AppEcoRescate {
         this.filtroDocenteSeccion = document.getElementById('filtroDocenteSeccion');
         this.cuerpoTablaDocente = document.getElementById('cuerpoTablaDocente');
         this.docenteNumAlumnos = document.getElementById('docenteNumAlumnos');
-        this.docenteTotalAgua = document.getElementById('docenteTotalAgua');
-        this.docenteTotalResiduos = document.getElementById('docenteTotalResiduos');
-        this.docenteTotalEnergiaBio = document.getElementById('docenteTotalEnergiaBio');
         this.docentePromedioNotas = document.getElementById('docentePromedioNotas');
 
         // Elementos de Ficha Alumno
@@ -100,7 +121,7 @@ class AppEcoRescate {
             this.mostrarMenuPrincipal();
         });
 
-        // Cambiar perfil o login
+        // Cambiar de estudiante o abrir el inicio de sesión.
         document.getElementById('btnCambiarPerfil').addEventListener('click', () => {
             window.audioEco.clic();
             if (window.storageEco.esSesionDocente()) {
@@ -115,7 +136,8 @@ class AppEcoRescate {
             this.btnCerrarSesion.addEventListener('click', () => {
                 window.audioEco.clic();
                 window.storageEco.cerrarSesionEstudiante();
-                window.storageEco.cerrarSesionDocente();
+                if (window.storageEco.esSesionDocente()) this.salirPanelDocente();
+                else this.mostrarMenuPrincipal();
                 this.abrirModalRegistro('ESTUDIANTE');
             });
         }
@@ -182,24 +204,6 @@ class AppEcoRescate {
             this.inputCodigoEstudiante.addEventListener('change', manejarReconocimiento);
         }
 
-        // Restringir usuario/DNI de docente a máx. 8 cifras o letras
-        if (this.inputUsuarioDocente) {
-            this.inputUsuarioDocente.addEventListener('input', (e) => {
-                if (e.target.value.length > 8) {
-                    e.target.value = e.target.value.slice(0, 8);
-                }
-            });
-        }
-
-        // Restringir contraseña de docente a máx. 12 dígitos o letras
-        if (this.inputClaveDocente) {
-            this.inputClaveDocente.addEventListener('input', (e) => {
-                if (e.target.value.length > 12) {
-                    e.target.value = e.target.value.slice(0, 12);
-                }
-            });
-        }
-
         // Formulario de registro/login de estudiante
         document.getElementById('formRegistroEstudiante').addEventListener('submit', (e) => {
             e.preventDefault();
@@ -214,56 +218,16 @@ class AppEcoRescate {
             });
         }
 
-        // Formulario de configuración inicial de docente
-        const formSetup = document.getElementById('formSetupDocente');
-        if (formSetup) {
-            formSetup.addEventListener('submit', (e) => {
-                e.preventDefault();
-                this.procesarSetupDocente();
-            });
-        }
-
-        // Botón cambiar contraseña docente desde el panel
-        const btnCambiarClave = document.getElementById('btnCambiarClaveDocente');
-        const modalCambiarClave = document.getElementById('modalCambiarClaveDocente');
-        const btnCerrarCambiarClave = document.getElementById('btnCerrarModalCambiarClave');
-        const formCambiarClave = document.getElementById('formCambiarClaveDocente');
-
-        if (btnCambiarClave && modalCambiarClave) {
-            btnCambiarClave.addEventListener('click', () => {
-                window.audioEco.clic();
-                document.getElementById('inputClaveActualDocente').value = '';
-                document.getElementById('inputClaveNuevaDocente').value = '';
-                document.getElementById('inputClaveNuevaDocenteConf').value = '';
-                document.getElementById('errorCambiarClaveDocente').style.display = 'none';
-                document.getElementById('exitoCambiarClaveDocente').style.display = 'none';
-                modalCambiarClave.classList.add('activo');
-            });
-        }
-        if (btnCerrarCambiarClave && modalCambiarClave) {
-            btnCerrarCambiarClave.addEventListener('click', () => {
-                modalCambiarClave.classList.remove('activo');
-            });
-        }
-        if (formCambiarClave) {
-            formCambiarClave.addEventListener('submit', (e) => {
-                e.preventDefault();
-                this.procesarCambiarClaveDocente();
-            });
-        }
-
         // Botones del Panel Docente
         if (this.btnDescargarReporteDocente) {
             this.btnDescargarReporteDocente.addEventListener('click', () => {
-                window.audioEco.moneda();
-                window.storageEco.exportarExcel();
+                this.exportarReporte('Excel');
             });
         }
         const btnDescargarCSV = document.getElementById('btnDescargarCSV');
         if (btnDescargarCSV) {
             btnDescargarCSV.addEventListener('click', () => {
-                window.audioEco.moneda();
-                window.storageEco.exportarCSV();
+                this.exportarReporte('CSV');
             });
         }
         if (this.btnProbarModoAlumno) {
@@ -275,10 +239,22 @@ class AppEcoRescate {
         if (this.btnCerrarSesionDocente) {
             this.btnCerrarSesionDocente.addEventListener('click', () => {
                 window.audioEco.clic();
-                window.storageEco.cerrarSesionDocente();
-                this.abrirModalRegistro('DOCENTE');
+                this.salirPanelDocente().then(() => this.abrirModalRegistro('DOCENTE'));
             });
         }
+
+        for (const id of ['filtroDocenteArchivados', 'filtroDocentePendientes']) {
+            document.getElementById(id).addEventListener('change', () => this.renderizarPanelDocente());
+        }
+        document.getElementById('btnRestablecerFiltrosDocente').addEventListener('click', () => {
+            this.buscarAlumnoDocente.value = '';
+            this.filtroDocenteGrado.value = '';
+            this.filtroDocenteSeccion.value = '';
+            document.getElementById('filtroDocenteArchivados').checked = false;
+            document.getElementById('filtroDocentePendientes').checked = false;
+            this.renderizarPanelDocente();
+            this.buscarAlumnoDocente.focus();
+        });
 
         // Filtros del Panel Docente
         if (this.buscarAlumnoDocente) {
@@ -309,6 +285,39 @@ class AppEcoRescate {
         });
 
         // Volver al menú desde el mapa
+        document.getElementById('btnMenuPartida').addEventListener('click', () => {
+            if (window.location.hash.startsWith('#juego-')) {
+                const destino = new URL(window.location.href);
+                destino.hash = '';
+                window.history.replaceState(null, '', destino);
+            }
+            window.audioEco.clic();
+            this.mostrarMenuPrincipal();
+            window.scrollTo(0, 0);
+            document.getElementById('saludo-eco').focus({ preventScroll: true });
+        });
+        document.getElementById('btnMapaPartida').addEventListener('click', () => this.instanciaJuego?.salirANiveles());
+        document.getElementById('btnPausaPartida').addEventListener('click', () => this.instanciaJuego?.alternarPausa());
+        for (const id of ['btnPracticaMenu', 'btnPracticaRegistro']) {
+            document.getElementById(id).addEventListener('click', () => this.abrirPracticas());
+        }
+        document.getElementById('btnPracticaMapa').addEventListener('click', () => this.lanzarNivel(this.juegoActualId, 1, { practica: true }));
+        document.getElementById('btnAccionPractica').addEventListener('click', () => {
+            const juego = this.instanciaJuego;
+            if (!juego?.practica) return;
+            if (juego.estado === 'INTRO') juego.iniciarPartida();
+            else if (juego.estado === 'FIN') juego.cargarNivel(juego.nivelNumero);
+            this.canvas.focus({ preventScroll: true });
+        });
+        document.getElementById('sellosEco').addEventListener('click', event => {
+            const sello = event.target.closest('button[data-sello]');
+            if (sello) this.mostrarMapaNiveles(sello.dataset.sello);
+        });
+        document.getElementById('btnContinuarMision').addEventListener('click', () => {
+            const pendiente = this.continuacionMision;
+            if (pendiente) this.lanzarNivel(pendiente.id, pendiente.numero);
+        });
+
         document.getElementById('btnVolverAlMenu').addEventListener('click', () => {
             window.audioEco.clic();
             this.mostrarMenuPrincipal();
@@ -324,33 +333,18 @@ class AppEcoRescate {
             this.cerrarModal(this.modalTienda);
         });
 
-        // Pestañas de la Tienda
-        const btnTabAcc = document.getElementById('btnTabAccesorios');
-        const btnTabPol = document.getElementById('btnTabPolos');
-        const contAcc = document.getElementById('tiendaContenedorAccesorios');
-        const contPol = document.getElementById('tiendaContenedorPolos');
-
-        if (btnTabAcc && btnTabPol) {
-            btnTabAcc.addEventListener('click', () => {
-                window.audioEco.clic();
-                btnTabAcc.style.background = '#7C4DFF';
-                btnTabAcc.style.color = '#FFFFFF';
-                btnTabPol.style.background = '#F1F5F9';
-                btnTabPol.style.color = 'var(--color-trazo)';
-                if (contAcc) contAcc.style.display = 'grid';
-                if (contPol) contPol.style.display = 'none';
-            });
-
-            btnTabPol.addEventListener('click', () => {
-                window.audioEco.clic();
-                btnTabPol.style.background = '#7C4DFF';
-                btnTabPol.style.color = '#FFFFFF';
-                btnTabAcc.style.background = '#F1F5F9';
-                btnTabAcc.style.color = 'var(--color-trazo)';
-                if (contPol) contPol.style.display = 'grid';
-                if (contAcc) contAcc.style.display = 'none';
-            });
-        }
+        document.getElementById('btnTabAccesorios').addEventListener('click', () => this.seleccionarCategoriaTienda('accesorios'));
+        document.getElementById('btnTabPolos').addEventListener('click', () => this.seleccionarCategoriaTienda('polos'));
+        document.getElementById('filtroMedallas').addEventListener('click', event => {
+            const boton = event.target.closest('[data-medallas]');
+            if (boton) this.renderizarMedallas(boton.dataset.medallas);
+        });
+        document.getElementById('impactoContenedorCards').addEventListener('click', event => {
+            const boton = event.target.closest('[data-jugar-mision]');
+            if (!boton) return;
+            this.cerrarModal(this.modalImpacto);
+            this.mostrarMapaNiveles(boton.dataset.jugarMision);
+        });
 
         document.getElementById('btnAbrirMedallas').addEventListener('click', () => {
             window.audioEco.clic();
@@ -429,28 +423,29 @@ class AppEcoRescate {
         }
     }
 
-    actualizarVistaLoginDocente() {
-        const tieneClave = window.storageEco.tieneClaveDocenteConfigurada();
-        const vistaLogin = document.getElementById('vistaDocenteLogin');
-        const vistaSetup = document.getElementById('vistaDocenteSetup');
-        if (vistaLogin && vistaSetup) {
-            vistaLogin.style.display = tieneClave ? 'block' : 'none';
-            vistaSetup.style.display = tieneClave ? 'none' : 'block';
-        }
-
-        const estado = window.storageEco.obtenerEstadoBloqueoDocente();
-        const bloqueoAlert = document.getElementById('bloqueoLoginDocente');
-        const submitBtn = document.getElementById('btnSubmitLoginDocente');
-        if (bloqueoAlert && submitBtn) {
-            if (estado.bloqueado) {
-                bloqueoAlert.style.display = 'block';
-                submitBtn.disabled = true;
-                const segSpan = document.getElementById('segundosBloqueo');
-                if (segSpan) segSpan.textContent = estado.segundosRestantes;
-            } else {
-                bloqueoAlert.style.display = 'none';
-                submitBtn.disabled = false;
-            }
+    async actualizarVistaLoginDocente() {
+        const boton = document.getElementById('btnSubmitLoginDocente');
+        boton.disabled = true;
+        this.errorLoginDocente.style.display = 'none';
+        this.inputClaveDocente.value = '';
+        const storage = window.storageEco;
+        const local = storage.usaDocenteLocal();
+        document.querySelector('label[for="inputUsuarioDocente"]').textContent = local ? 'Usuario institucional' : 'Correo del docente';
+        this.inputUsuarioDocente.type = local ? 'text' : 'email';
+        this.inputUsuarioDocente.placeholder = local ? 'Usuario indicado por el colegio' : 'docente@ejemplo.com';
+        document.getElementById('instruccionLoginDocente').textContent = local
+            ? 'Ingresa el usuario y la contraseña configurados en el servidor local.'
+            : 'Ingresa tu correo y contraseña para abrir el panel docente.';
+        const estado = await storage.consultarDocente();
+        boton.disabled = estado.disponible !== true;
+        this.inputUsuarioDocente.disabled = boton.disabled;
+        this.inputClaveDocente.disabled = boton.disabled;
+        if (boton.disabled) {
+            this.errorLoginDocente.textContent = 'El portal docente está disponible en el servidor EcoRescate administrado por el colegio.';
+            this.errorLoginDocente.style.display = 'block';
+        } else if (estado.usuario && this.modalRegistro.classList.contains('activo')
+            && this.tabBtnDocente.classList.contains('activo')) {
+            this.mostrarPanelDocente();
         }
     }
 
@@ -476,12 +471,12 @@ class AppEcoRescate {
                 recientes.forEach(al => {
                     const chip = document.createElement('div');
                     chip.className = 'chip-alumno';
-                    chip.title = `DNI: ${al.dni || al.codigo || 'S/DNI'} - ${al.estrellas} estrellas`;
+                    chip.title = `${al.estrellas} estrellas`;
                     chip.innerHTML = `
                         <span style="background: #E2E8F0; width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; font-size: 10px; font-weight: 900;">
-                            ${al.nombre.charAt(0)}
+                            ${AppEcoRescate.textoHTML(al.nombre.charAt(0))}
                         </span>
-                        <span>${al.nombre} (${al.grado}° ${al.seccion})</span>
+                        <span>${AppEcoRescate.textoHTML(al.nombre)} (${AppEcoRescate.textoHTML(al.grado)}° ${AppEcoRescate.textoHTML(al.seccion)})</span>
                         <span style="color: #EAB308; font-weight: 800; font-size: 10.5px;">★${al.estrellas}</span>
                     `;
                     chip.addEventListener('click', () => {
@@ -503,24 +498,26 @@ class AppEcoRescate {
         this.modalRegistro.classList.add('activo');
     }
 
-    guardarRegistroEstudiante() {
+    async guardarRegistroEstudiante() {
         const codigo = this.inputCodigoEstudiante ? this.inputCodigoEstudiante.value.trim() : '';
-        const nombre = this.inputNombre.value.trim();
+        const nombre = this.inputNombre.value.trim().replace(/\s+/g, ' ');
         const grado = parseInt(this.selectGrado.value, 10);
         const seccion = this.selectSeccion.value;
 
-        if (!nombre) {
-            alert('Por favor ingresa el nombre del alumno.');
-            if (this.inputNombre) this.inputNombre.focus();
-            return;
-        }
-
-        // Validar DNI de 8 cifras
-        if (codigo.length !== 8 || !/^\d{8}$/.test(codigo)) {
+        if (!/^\d{8}$/.test(codigo)) {
             alert('El DNI debe tener exactamente 8 cifras numéricas.');
-            if (this.inputCodigoEstudiante) this.inputCodigoEstudiante.focus();
+            this.inputCodigoEstudiante.focus();
             return;
         }
+        const reconocido = window.storageEco.buscarEstudiante(codigo)?.perfil;
+        if (!reconocido || nombre !== reconocido.nombre.trim().replace(/\s+/g, ' ')) {
+            if (nombre.length > 50 || !/^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*(?: [\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*){1,4}$/u.test(nombre)) {
+                alert('Escribe nombre y apellido. Usa entre 2 y 5 palabras y un máximo de 50 caracteres.');
+                this.inputNombre.focus();
+                return;
+            }
+        }
+        if (!Number.isInteger(grado) || grado < 1 || grado > 6 || !/^(?:[A-D]|UNICA)$/.test(seccion)) return;
 
         const estudiante = {
             dni: codigo,
@@ -530,110 +527,80 @@ class AppEcoRescate {
             seccion
         };
 
-        window.storageEco.cerrarSesionDocente();
-        window.storageEco.establecerEstudianteActivo(estudiante);
+        if (this.instanciaJuego) this.mostrarMenuPrincipal();
+        if (!window.storageEco.establecerEstudianteActivo(estudiante)) {
+            alert('Este perfil está archivado. Pide a tu docente que lo restaure.');
+            return;
+        }
+        if (window.storageEco.esSesionDocente()) await this.salirPanelDocente();
         this.modalRegistro.classList.remove('activo');
         window.audioEco.nivel();
 
         this.actualizarHeader();
         this.mostrarMenuPrincipal();
+        const mision = this.misionPendienteRegistro;
+        this.misionPendienteRegistro = null;
+        if (mision) this.lanzarNivel(mision, 1);
+        else this.abrirRuta();
     }
 
-    procesarLoginDocente() {
-        const usuario = this.inputUsuarioDocente ? this.inputUsuarioDocente.value.trim() : 'Docente';
-        const clave = this.inputClaveDocente ? this.inputClaveDocente.value.trim() : '';
-
-        const res = window.storageEco.iniciarSesionDocente(usuario, clave);
-        if (res.exito) {
+    async procesarLoginDocente() {
+        const boton = document.getElementById('btnSubmitLoginDocente');
+        if (boton.disabled) return;
+        boton.disabled = true;
+        const usuario = this.inputUsuarioDocente.value.trim();
+        const clave = this.inputClaveDocente.value;
+        const estado = await window.storageEco.consultarDocente('POST', { usuario, clave });
+        boton.disabled = false;
+        this.inputClaveDocente.value = '';
+        if (estado.usuario) {
             window.audioEco.nivel();
-            this.modalRegistro.classList.remove('activo');
-            if (this.errorLoginDocente) this.errorLoginDocente.style.display = 'none';
-            if (this.inputClaveDocente) this.inputClaveDocente.value = '';
             this.mostrarPanelDocente();
-        } else if (res.requiereConfiguracion) {
-            this.actualizarVistaLoginDocente();
-        } else {
-            window.audioEco.error();
-            if (this.errorLoginDocente) {
-                this.errorLoginDocente.textContent = res.mensaje || 'Contraseña incorrecta.';
-                this.errorLoginDocente.style.display = 'block';
-            }
-            if (res.bloqueado) {
-                this.actualizarVistaLoginDocente();
-            }
-        }
-    }
-
-    procesarSetupDocente() {
-        const usuario = document.getElementById('inputSetupUsuario').value.trim();
-        const clave = document.getElementById('inputSetupClave').value.trim();
-        const conf = document.getElementById('inputSetupClaveConf').value.trim();
-        const err = document.getElementById('errorSetupDocente');
-
-        if (clave !== conf) {
-            if (err) {
-                err.textContent = 'Las contraseñas no coinciden.';
-                err.style.display = 'block';
-            }
-            window.audioEco.error();
             return;
         }
-
-        const res = window.storageEco.configurarClaveDocente(usuario, clave);
-        if (res.exito) {
-            window.audioEco.estrella();
-            this.modalRegistro.classList.remove('activo');
-            this.mostrarPanelDocente();
-        } else {
-            if (err) {
-                err.textContent = res.mensaje || 'Error al configurar clave.';
-                err.style.display = 'block';
-            }
-            window.audioEco.error();
-        }
+        window.audioEco.error();
+        this.errorLoginDocente.textContent = estado.mensaje || 'El portal necesita el servidor EcoRescate administrado por el colegio.';
+        this.errorLoginDocente.style.display = 'block';
     }
 
-    procesarCambiarClaveDocente() {
-        const actual = document.getElementById('inputClaveActualDocente').value.trim();
-        const nueva = document.getElementById('inputClaveNuevaDocente').value.trim();
-        const conf = document.getElementById('inputClaveNuevaDocenteConf').value.trim();
-        const err = document.getElementById('errorCambiarClaveDocente');
-        const exit = document.getElementById('exitoCambiarClaveDocente');
+    async salirPanelDocente() {
+        const cierre = window.storageEco.cerrarSesionDocente();
+        this.cerrarModal(this.modalFichaAlumno);
+        this.cuerpoFichaAlumno.replaceChildren();
+        this.cuerpoTablaDocente.replaceChildren();
+        this.mostrarMenuPrincipal();
+        await cierre;
+    }
 
-        if (err) err.style.display = 'none';
-        if (exit) exit.style.display = 'none';
+    async confirmarSesionDocente() {
+        if (window.storageEco.esSesionDocente() && (await window.storageEco.consultarDocente()).usuario) return true;
+        await this.salirPanelDocente();
+        this.abrirModalRegistro('DOCENTE');
+        return false;
+    }
 
-        if (nueva !== conf) {
-            if (err) {
-                err.textContent = 'La confirmación no coincide con la nueva contraseña.';
-                err.style.display = 'block';
-            }
-            window.audioEco.error();
-            return;
-        }
+    reporteActual() {
+        return window.storageEco.obtenerReporteDocente(this.filtroDocenteGrado.value,
+            this.filtroDocenteSeccion.value, this.buscarAlumnoDocente.value,
+            document.getElementById('filtroDocenteArchivados').checked,
+            document.getElementById('filtroDocentePendientes').checked);
+    }
 
-        const res = window.storageEco.cambiarClaveDocente(actual, nueva);
-        if (res.exito) {
-            window.audioEco.estrella();
-            if (exit) {
-                exit.textContent = res.mensaje || 'Contraseña actualizada.';
-                exit.style.display = 'block';
-            }
-            setTimeout(() => {
-                const modal = document.getElementById('modalCambiarClaveDocente');
-                if (modal) modal.classList.remove('activo');
-            }, 1200);
-        } else {
-            window.audioEco.error();
-            if (err) {
-                err.textContent = res.mensaje || 'Error al actualizar contraseña.';
-                err.style.display = 'block';
-            }
-        }
+    async exportarReporte(tipo) {
+        if (!await this.confirmarSesionDocente()) return;
+        window.audioEco.moneda();
+        window.storageEco[`exportar${tipo}`](this.reporteActual());
     }
 
     actualizarHeader() {
-        if (window.storageEco.esSesionDocente()) {
+        const mensajeDocente = document.getElementById('mensajeDocenteAlumno');
+        mensajeDocente.hidden = true;
+        const esDocente = window.storageEco.esSesionDocente();
+        document.getElementById('contenedorHeaderMonedas').hidden = esDocente;
+        document.getElementById('contenedorHeaderEstrellas').hidden = esDocente;
+        if (esDocente) {
+            document.getElementById('saldosPremios').hidden = true;
+            this.actualizarPasaporte(null);
             this.headerNombre.textContent = window.storageEco.sesionDocente.usuario;
             this.headerGrado.textContent = 'Docente / Administrador';
             if (this.textoBotonDocente) this.textoBotonDocente.textContent = 'Panel Docente';
@@ -645,32 +612,124 @@ class AppEcoRescate {
         if (this.btnAccesoDocente) this.btnAccesoDocente.classList.remove('activo');
 
         const perfil = window.storageEco.obtenerPerfil();
-        if (!perfil) return;
-
-        this.headerNombre.textContent = perfil.nombre;
-        const dniTexto = (perfil.dni || perfil.codigo) ? ` • DNI: ${perfil.dni || perfil.codigo}` : '';
-        this.headerGrado.textContent = `${perfil.grado}° "${perfil.seccion}" Primaria${dniTexto}`;
+        document.getElementById('saldosPremios').hidden = !perfil;
+        if (perfil) {
+            document.getElementById('premiosMonedas').textContent = (perfil.monedas || 0).toLocaleString('es-PE');
+            document.getElementById('premiosMedallas').textContent = `${perfil.medallas?.length || 0} de ${CATALOGO_MEDALLAS.length}`;
+        }
+        this.actualizarPasaporte(perfil);
+        this.headerNombre.textContent = perfil?.nombre || 'Ingresar';
+        document.getElementById('nombreAlumnoBanner').textContent = perfil?.nombre || 'Estudiante';
+        this.headerGrado.textContent = perfil ? `${perfil.grado}.° ${perfil.seccion} · Primaria` : '';
+        if (!perfil) {
+            this.headerMonedas.textContent = '0';
+            this.headerEstrellas.textContent = `0/${TOTAL_ESTRELLAS_ECO}`;
+            this.actualizarBarrasMenu(null);
+            return;
+        }
+        const comentario = perfil.observacionDocente || '';
+        const notaDocente = perfil.calificacionDocente;
+        const tieneNota = Number.isInteger(notaDocente) && notaDocente >= 1 && notaDocente <= 20;
+        document.getElementById('textoMensajeDocente').textContent = comentario;
+        document.getElementById('notaMensajeDocente').textContent = tieneNota ? `Nota de tu docente: ${notaDocente} / 20` : '';
+        mensajeDocente.hidden = !comentario && !tieneNota;
         this.headerMonedas.textContent = perfil.monedas || 0;
 
         const totalEstrellas = window.storageEco.totalEstrellasGeneral(perfil);
-        this.headerEstrellas.textContent = `${totalEstrellas}/144`;
+        this.headerEstrellas.textContent = `${totalEstrellas}/${TOTAL_ESTRELLAS_ECO}`;
 
         this.actualizarBarrasMenu(perfil);
     }
 
+    construirTarjetasMisiones() {
+        const grid = document.getElementById('gridMisiones');
+        document.getElementById('metasMenu').textContent =
+            `${Object.keys(JUEGOS).length} misiones · ${TOTAL_NIVELES_ECO} niveles · ${TOTAL_ESTRELLAS_ECO} estrellas`;
+        for (const [id, juego] of Object.entries(JUEGOS)) {
+            const nombreId = this.capitalizar(id);
+            const tema = id.toLowerCase();
+            const niveles = juego.niveles.length;
+            const tarjeta = document.createElement('article');
+            tarjeta.className = `tarjeta-juego tarjeta-expedicion tema-${tema}`;
+            tarjeta.id = `tarjeta${nombreId}`;
+            tarjeta.dataset.juego = id;
+            tarjeta.innerHTML = `
+                <div class="mision-ilustracion" aria-hidden="true"></div>
+                <div class="mision-contenido">
+                    <p class="mision-lugar">${juego.lugar}</p>
+                    <h3>${juego.nombre}</h3>
+                    <p class="tarjeta-desc">${juego.descripcion}</p>
+                    <div class="mision-progreso">
+                        <span id="progresoTexto${nombreId}">0/${niveles} niveles</span>
+                        <span aria-label="Estrellas">★ <span id="progresoEstrellas${nombreId}">0 / ${niveles * 3}</span></span>
+                    </div>
+                    <div class="barra-progreso-bg" aria-hidden="true">
+                        <div class="barra-progreso-fill" id="barra${nombreId}"></div>
+                    </div>
+                    <button class="btn-jugar-tarjeta" type="button" aria-label="Jugar ${juego.nombre}">¡A jugar!</button>
+                </div>`;
+            grid.appendChild(tarjeta);
+        }
+    }
+
+    construirListaPracticas() {
+        const lista = document.getElementById('listaPracticas');
+        for (const [id, juego] of Object.entries(JUEGOS)) {
+            const boton = document.createElement('button');
+            boton.className = `tarjeta-practica tema-${id.toLowerCase()}`;
+            boton.type = 'button';
+            boton.dataset.practica = id;
+            boton.innerHTML = `<span class="imagen-practica" aria-hidden="true"></span>
+                <span><strong>${juego.nombre}</strong><small>${juego.aprendizaje.titulo}</small></span>`;
+            boton.addEventListener('click', () => this.lanzarNivel(id, 1, { practica: true }));
+            lista.appendChild(boton);
+        }
+    }
+
+    actualizarPasaporte(perfil) {
+        const pasaporte = document.getElementById('pasaporteEco');
+        pasaporte.hidden = !perfil;
+        if (!perfil) return;
+        const misiones = Object.entries(JUEGOS);
+        const sellos = misiones.map(([id, juego]) => ({
+            id, juego, ganado: window.storageEco.nivelesSuperadosJuego(id, perfil) > 0
+        }));
+        document.getElementById('avancePasaporte').textContent = `${sellos.filter(sello => sello.ganado).length} de ${misiones.length} sellos`;
+        document.getElementById('sellosEco').innerHTML = sellos.map(({ id, juego, ganado }) => `<button type="button"
+            class="sello-eco tema-${id.toLowerCase()}" data-sello="${id}" data-ganado="${ganado}">
+            <span class="imagen-practica" aria-hidden="true"></span><span>${juego.nombre}</span>
+            <small>${ganado ? 'Sello ganado' : 'Por explorar'}</small>
+        </button>`).join('');
+    }
+
+    abrirPracticas() {
+        this.misionPendienteRegistro = null;
+        this.cerrarModal(this.modalRegistro);
+        this.mostrarMenuPrincipal();
+        const dialogo = document.getElementById('dialogoPractica');
+        if (!dialogo.open) dialogo.showModal();
+    }
+
+    jugarConNota(juegoId) {
+        if (window.storageEco.esSesionDocente() || !window.storageEco.obtenerPerfil()) {
+            this.misionPendienteRegistro = juegoId;
+            this.mostrarMenuPrincipal();
+            this.abrirModalRegistro('ESTUDIANTE');
+            return;
+        }
+        this.lanzarNivel(juegoId, 1);
+    }
+
     actualizarBarrasMenu(perfil) {
-        ['LIMPIEZA', 'AGUA', 'ENERGIA', 'VERDE'].forEach(juegoId => {
+        for (const [juegoId, juego] of Object.entries(JUEGOS)) {
+            const nombreId = this.capitalizar(juegoId);
             const superados = window.storageEco.nivelesSuperadosJuego(juegoId, perfil);
             const estrellas = window.storageEco.totalEstrellasJuego(juegoId, perfil);
-            const totalNiv = (JUEGOS[juegoId] && JUEGOS[juegoId].niveles) ? JUEGOS[juegoId].niveles.length : 12;
-            const pct = Math.round((superados / totalNiv) * 100);
-
-            const textoEl = document.getElementById(`progresoTexto${this.capitalizar(juegoId)}`);
-            const barraEl = document.getElementById(`barra${this.capitalizar(juegoId)}`);
-
-            if (textoEl) textoEl.textContent = `${superados}/${totalNiv} niveles (${estrellas} estrellas)`;
-            if (barraEl) barraEl.style.width = `${pct}%`;
-        });
+            const totalNiv = juego.niveles.length;
+            document.getElementById(`progresoTexto${nombreId}`).textContent = `${superados}/${totalNiv} niveles`;
+            document.getElementById(`progresoEstrellas${nombreId}`).textContent = `${estrellas} / ${totalNiv * 3}`;
+            document.getElementById(`barra${nombreId}`).style.width = `${Math.round(superados / totalNiv * 100)}%`;
+        }
     }
 
     capitalizar(str) {
@@ -689,9 +748,28 @@ class AppEcoRescate {
         this.vistaJuego.style.display = 'none';
         if (this.vistaDocente) this.vistaDocente.style.display = 'none';
         this.actualizarHeader();
+        this.actualizarContinuacionMision();
+    }
+
+    actualizarContinuacionMision() {
+        const boton = document.getElementById('btnContinuarMision');
+        const storage = window.storageEco;
+        const perfil = storage.obtenerPerfil();
+        const ultima = storage.partidasEvaluadas(perfil).at(-1);
+        const juego = JUEGOS[ultima?.juegoId];
+        this.continuacionMision = null;
+        if (juego?.niveles[ultima.nivel - 1]) {
+            const nivel = Number(ultima.nivel);
+            const siguiente = nivel + 1;
+            const numero = siguiente <= juego.niveles.length && storage.estaDesbloqueado(juego.id, siguiente, perfil) ? siguiente : nivel;
+            this.continuacionMision = { id: juego.id, numero };
+            boton.textContent = `Continuar ${juego.nombre} · Nivel ${numero}`;
+        }
+        boton.hidden = !this.continuacionMision;
     }
 
     mostrarMapaNiveles(juegoId) {
+        if (!JUEGOS[juegoId] || !this.perfilParaJugar()) return;
         if (this.instanciaJuego) {
             this.instanciaJuego.detener();
             this.instanciaJuego = null;
@@ -700,6 +778,7 @@ class AppEcoRescate {
         this.juegoActualId = juegoId;
         const info = JUEGOS[juegoId];
 
+        this.vistaMapa.dataset.tema = juegoId.toLowerCase();
         document.getElementById('mapaTitulo').textContent = info.nombre;
         document.getElementById('mapaSubtitulo').textContent = `${info.lugar} • ${info.descripcion}`;
 
@@ -709,9 +788,13 @@ class AppEcoRescate {
         this.vistaMapa.style.display = 'flex';
         this.vistaJuego.style.display = 'none';
         if (this.vistaDocente) this.vistaDocente.style.display = 'none';
+        this.actualizarHeader();
+        window.scrollTo(0, 0);
+        document.getElementById('mapaTitulo').focus({ preventScroll: true });
     }
 
     mostrarPanelDocente() {
+        if (!window.storageEco.esSesionDocente()) return;
         if (this.instanciaJuego) {
             this.instanciaJuego.detener();
             this.instanciaJuego = null;
@@ -723,23 +806,49 @@ class AppEcoRescate {
         if (this.vistaDocente) this.vistaDocente.style.display = 'flex';
         this.renderizarPanelDocente();
         this.actualizarHeader();
+        window.scrollTo(0, 0);
+        document.getElementById('tituloPanelDocente').focus({ preventScroll: true });
+    }
+
+    actualizarIndicadoresDocente({ alumnos, metricas }) {
+        this.docenteNumAlumnos.textContent = alumnos.length;
+        document.getElementById('docenteConPartidas').textContent = alumnos.filter(a => a.totalPartidas > 0).length;
+        document.getElementById('docentePendientes').textContent = alumnos.filter(a => a.totalPartidas > 0 && !a.esDocente).length;
+        this.docentePromedioNotas.textContent = metricas.promedioCalificacion === null ? '—' : `${metricas.promedioCalificacion} / 20`;
+    }
+
+    actualizarMisionesDocente({ alumnos, metricas }) {
+        const resumen = document.getElementById('misionesDocente');
+        const abiertas = new Set([...resumen.querySelectorAll('details[open]')].map(d => d.dataset.mision));
+        resumen.innerHTML = Object.entries(JUEGOS).map(([id, juego]) => {
+            const jugaron = alumnos.filter(a => a.avanceMisiones[id].partidas > 0).length;
+            const superaron = alumnos.filter(a => a.avanceMisiones[id].niveles > 0).length;
+            const ref = `mision-docente-${id.toLowerCase()}`;
+            return `<article class="mision-docente tema-${id.toLowerCase()}" aria-labelledby="${ref}">
+                <div class="mision-docente-cabecera">
+                    <span class="imagen-practica" aria-hidden="true"></span><h4 id="${ref}">${juego.nombre}</h4>
+                </div>
+                <p>Jugaron ${jugaron} de ${alumnos.length} · Con un nivel superado: ${superaron}</p>
+                <progress value="${superaron}" max="${Math.max(1, alumnos.length)}" aria-label="Estudiantes que superaron al menos un nivel"></progress>
+                <details data-mision="${id}" ${abiertas.has(id) ? 'open' : ''}>
+                    <summary>Qué observar en clase</summary>
+                    <p>${juego.aprendizaje.observar}</p><p>${juego.aprendizaje.conversar}</p>
+                </details>
+            </article>`;
+        }).join('');
+        const impactos = [
+            `${metricas.totalResiduos} kg de residuos clasificados`, `${metricas.totalLitrosAgua} L de agua ahorrada`,
+            `${metricas.totalKwhEnergia} kWh ahorrados`, `${metricas.totalAreaVerde} m² de área verde atendida`,
+            `${metricas.totalResiduosMar} residuos entregados en Paracas`, `${metricas.totalRutasPolen} rutas de polinización`
+        ];
+        document.getElementById('impactoGrupoDocente').innerHTML = impactos.map(impacto => `<li>${impacto}</li>`).join('');
     }
 
     renderizarPanelDocente() {
-        const grado = this.filtroDocenteGrado ? this.filtroDocenteGrado.value : '';
-        const seccion = this.filtroDocenteSeccion ? this.filtroDocenteSeccion.value : '';
-        const busqueda = this.buscarAlumnoDocente ? this.buscarAlumnoDocente.value : '';
-
-        const reporte = window.storageEco.obtenerReporteDocente(grado, seccion, busqueda);
-
-        if (this.docenteNumAlumnos) this.docenteNumAlumnos.textContent = `${reporte.metricas.totalAlumnos} Alumnos`;
-        if (this.docenteTotalAgua) this.docenteTotalAgua.textContent = `${reporte.metricas.totalLitrosAgua.toLocaleString()} L`;
-        if (this.docenteTotalResiduos) this.docenteTotalResiduos.textContent = `${reporte.metricas.totalResiduos.toLocaleString()} kg`;
-        if (this.docenteTotalEnergiaBio) this.docenteTotalEnergiaBio.textContent = `${reporte.metricas.totalKwhEnergia} kWh / ${reporte.metricas.totalAreaVerde} m²`;
-        if (this.docentePromedioNotas && reporte.metricas.escalaPromedio) {
-            const esc = reporte.metricas.escalaPromedio;
-            this.docentePromedioNotas.innerHTML = `${reporte.metricas.promedioCalificacion} / 20 <span class="badge-mini-escala" style="background: ${esc.bg}; color: ${esc.color}; border: 1.5px solid ${esc.borde}; padding: 2px 7px; border-radius: 6px; font-size: 11px; margin-left: 4px;">${esc.literal}</span>`;
-        }
+        if (!window.storageEco.esSesionDocente()) return;
+        const reporte = this.reporteActual();
+        this.actualizarIndicadoresDocente(reporte);
+        this.actualizarMisionesDocente(reporte);
 
         if (!this.cuerpoTablaDocente) return;
         this.cuerpoTablaDocente.innerHTML = '';
@@ -747,7 +856,7 @@ class AppEcoRescate {
         if (reporte.alumnos.length === 0) {
             this.cuerpoTablaDocente.innerHTML = `
                 <tr>
-                    <td colspan="12" style="text-align: center; padding: 24px; color: #64748B;">
+                    <td colspan="7" style="text-align: center; padding: 24px; color: #64748B;">
                         No se encontraron estudiantes para los filtros seleccionados.
                     </td>
                 </tr>
@@ -757,45 +866,32 @@ class AppEcoRescate {
 
         reporte.alumnos.forEach((a) => {
             const tr = document.createElement('tr');
-            const esc = a.escala || { literal: 'A', bg: '#DBEAFE', color: '#1D4ED8', borde: '#93C5FD' };
-            const origenTexto = a.esDocente ? 'Docente' : 'Misiones';
+            const esc = a.escala;
+            const seccion = a.seccion === 'UNICA' ? 'Única' : a.seccion;
+            const aula = AppEcoRescate.textoHTML(`${a.grado}.° ${seccion}`);
+            const sellos = Object.values(a.avanceMisiones).filter(m => m.niveles > 0).length;
 
             tr.innerHTML = `
-                <td style="font-weight: 800; font-family: monospace; color: #475569;">${a.dni}</td>
+                <td class="tabla-detalle" style="font-weight: 800; font-family: monospace; color: #475569;">${AppEcoRescate.textoHTML(a.dni)}</td>
                 <td>
-                    <div style="font-weight: 800; color: #1E1B2E;">${a.nombre}</div>
-                    <div style="font-size: 11px; color: #64748B;">${a.totalPartidas} partidas registradas</div>
+                    <div class="tabla-estudiante">${AppEcoRescate.textoHTML(a.nombre)}</div>
+                    <div class="tabla-partidas"><span class="tabla-aula-movil">${aula} · </span>${a.totalPartidas} partidas</div>
                 </td>
-                <td><span class="puesto-badge puesto-otro">${a.grado}° "${a.seccion}"</span></td>
-                <td>
-                    <span>${a.nivelesLimpieza}/12</span>
-                    <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasLimpieza}</span>
-                </td>
-                <td>
-                    <span>${a.nivelesAgua}/12</span>
-                    <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasAgua}</span>
-                </td>
-                <td>
-                    <span>${a.nivelesEnergia}/12</span>
-                    <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasEnergia}</span>
-                </td>
-                <td>
-                    <span>${a.nivelesVerde}/12</span>
-                    <span style="color: #EAB308; font-weight: 800; font-size: 11.5px; margin-left: 3px;">★${a.estrellasVerde}</span>
-                </td>
-                <td style="font-weight: 900; color: #B45309;">
-                    ★ ${a.totalEstrellas} / 144
-                </td>
-                <td style="text-align: center; min-width: 140px; background: #FAF5FF;">
+                <td class="tabla-detalle"><span class="puesto-badge puesto-otro">${aula}</span></td>
+                <td class="tabla-detalle">${sellos} de ${Object.keys(JUEGOS).length}</td>
+                <td class="tabla-detalle">${a.totalNiveles} de ${TOTAL_NIVELES_ECO}</td>
+                <td class="tabla-nota-docente">
                     <div class="caja-nota-editable" style="display: inline-flex; align-items: center; justify-content: center; gap: 4px;">
                         <input 
                             type="number" 
                             class="input-nota-tabla" 
-                            data-clave="${a.clave}" 
+                            data-clave="${AppEcoRescate.textoHTML(a.clave)}"
                             min="1" 
                             max="20" 
                             step="1" 
-                            value="${a.calificacion}" 
+                            ${document.getElementById('filtroDocenteArchivados').checked ? 'disabled' : ''}
+                            value="${a.esDocente ? a.calificacion : ''}"
+                            placeholder="—"
                             title="Haz clic para escribir o cambiar la nota (1 al 20)"
                             style="width: 48px; padding: 4px 2px; font-size: 15px; font-weight: 900; text-align: center; border: 2px solid var(--color-trazo); border-radius: 8px; background: #FFFFFF; color: var(--color-trazo); cursor: pointer;"
                         >
@@ -804,23 +900,12 @@ class AppEcoRescate {
                             ${esc.literal}
                         </span>
                     </div>
-                    <span class="estado-guardado-nota" style="display: block; font-size: 10px; font-weight: 700; color: ${a.esDocente ? '#7C3AED' : '#64748B'}; min-height: 14px; margin-top: 2px;">
-                        ${a.esDocente ? 'Nota Docente' : 'Nota Juego'}
+                    <span class="estado-guardado-nota" role="status" style="display: block; font-size: 10px; font-weight: 700; color: ${a.esDocente ? '#7C3AED' : '#64748B'}; min-height: 14px; margin-top: 2px;">
+                        ${a.esDocente ? 'Nota docente' : a.calificacion === null ? 'Sin evaluación' : `Promedio del juego: ${a.calificacion}`}
                     </span>
                 </td>
-                <td style="font-weight: 800; color: #6B21A8;">
-                    ${a.medallas} / 14
-                </td>
                 <td>
-                    <div style="display: flex; align-items: center; gap: 6px;">
-                        <span style="font-weight: 800; width: 34px;">${a.avancePct}%</span>
-                        <div class="barra-mini-tabla">
-                            <div class="barra-mini-fill" style="width: ${a.avancePct}%;"></div>
-                        </div>
-                    </div>
-                </td>
-                <td>
-                    <button class="btn-tabla-ver" data-clave="${a.clave}">Ficha</button>
+                    <button class="btn-tabla-ver" data-clave="${AppEcoRescate.textoHTML(a.clave)}">Ficha</button>
                 </td>
             `;
 
@@ -836,57 +921,32 @@ class AppEcoRescate {
             const estadoGuardado = tr.querySelector('.estado-guardado-nota');
 
             if (inputNota) {
-                inputNota.addEventListener('input', () => {
-                    let val = parseInt(inputNota.value, 10);
-                    if (isNaN(val)) return;
-                    val = Math.max(1, Math.min(20, val));
-                    const nuevaEscala = (typeof obtenerEscalaMINEDU === 'function')
-                        ? obtenerEscalaMINEDU(val)
-                        : { literal: 'A', bg: '#DBEAFE', color: '#1D4ED8', borde: '#93C5FD' };
-                    if (badgeEscala) {
-                        badgeEscala.textContent = nuevaEscala.literal;
-                        badgeEscala.style.background = nuevaEscala.bg;
-                        badgeEscala.style.color = nuevaEscala.color;
-                        badgeEscala.style.borderColor = nuevaEscala.borde;
+                const guardarNotaFila = async () => {
+                    const nota = inputNota.valueAsNumber;
+                    if (!Number.isInteger(nota) || nota < 1 || nota > 20) {
+                        estadoGuardado.textContent = 'Escribe un entero de 1 a 20.';
+                        estadoGuardado.style.color = '#B91C1C';
+                        inputNota.setAttribute('aria-invalid', 'true');
+                        return;
                     }
-                });
-
-                const guardarNotaFila = () => {
-                    let val = parseInt(inputNota.value, 10);
-                    if (isNaN(val) || val < 1) val = 1;
-                    if (val > 20) val = 20;
-                    inputNota.value = val;
-
-                    const clave = inputNota.getAttribute('data-clave');
-                    const guardado = window.storageEco.guardarCalificacionDocente(clave, val, a.observacionDocente || '');
-                    if (guardado) {
-                        window.audioEco.clic();
-                        if (estadoGuardado) {
-                            estadoGuardado.textContent = '¡Guardado ✓!';
-                            estadoGuardado.style.color = '#16A34A';
-                            setTimeout(() => {
-                                estadoGuardado.textContent = 'Nota Docente';
-                                estadoGuardado.style.color = '#7C3AED';
-                            }, 1800);
-                        }
-                        // Recalcular métricas de la cabecera
-                        const g = this.filtroDocenteGrado ? this.filtroDocenteGrado.value : '';
-                        const s = this.filtroDocenteSeccion ? this.filtroDocenteSeccion.value : '';
-                        const b = this.buscarAlumnoDocente ? this.buscarAlumnoDocente.value : '';
-                        const nuevoReporte = window.storageEco.obtenerReporteDocente(g, s, b);
-                        if (this.docentePromedioNotas && nuevoReporte.metricas.escalaPromedio) {
-                            const escP = nuevoReporte.metricas.escalaPromedio;
-                            this.docentePromedioNotas.innerHTML = `${nuevoReporte.metricas.promedioCalificacion} / 20 <span class="badge-mini-escala" style="background: ${escP.bg}; color: ${escP.color}; border: 1.5px solid ${escP.borde}; padding: 2px 7px; border-radius: 6px; font-size: 11px; margin-left: 4px;">${escP.literal}</span>`;
-                        }
-                    }
+                    if (!await this.confirmarSesionDocente()) return;
+                    if (!window.storageEco.guardarCalificacionDocente(a.clave, nota)) return;
+                    window.audioEco.clic();
+                    inputNota.removeAttribute('aria-invalid');
+                    const escala = obtenerEscalaMINEDU(nota);
+                    badgeEscala.textContent = escala.literal;
+                    badgeEscala.style.background = escala.bg;
+                    badgeEscala.style.color = escala.color;
+                    badgeEscala.style.borderColor = escala.borde;
+                    estadoGuardado.textContent = 'Nota docente guardada';
+                    estadoGuardado.style.color = '#166534';
+                    const reporte = this.reporteActual();
+                    if (document.getElementById('filtroDocentePendientes').checked) this.renderizarPanelDocente();
+                    else this.actualizarIndicadoresDocente(reporte);
                 };
-
                 inputNota.addEventListener('change', guardarNotaFila);
-                inputNota.addEventListener('blur', guardarNotaFila);
-                inputNota.addEventListener('keydown', (e) => {
-                    if (e.key === 'Enter') {
-                        inputNota.blur();
-                    }
+                inputNota.addEventListener('keydown', event => {
+                    if (event.key === 'Enter') inputNota.blur();
                 });
             }
 
@@ -894,182 +954,128 @@ class AppEcoRescate {
         });
     }
 
+    partidasFichaHtml(partidas) {
+        if (!partidas.length) return '<p class="ficha-sin-partidas">El estudiante aún no tiene partidas evaluadas.</p>';
+        const texto = AppEcoRescate.textoHTML;
+        return partidas.map(p => {
+            const resultado = p.superado === true || p.superado === 'SI' ? 'Nivel superado' : 'Por completar';
+            const pregunta = window.storageEco.resultadoPregunta(p);
+            const retos = Array.isArray(p.retos) && p.retos.length ? `<ul class="ficha-retos">${p.retos.map(r =>
+                `<li>${texto(r.titulo)} <strong>${texto(r.logrado)}/${texto(r.meta)}</strong></li>`).join('')}</ul>` : '';
+            const detalle = p.preguntaDetalle?.texto ? `<dl class="ficha-pregunta">
+                <dt>Pregunta</dt><dd>${texto(p.preguntaDetalle.texto)}</dd>
+                <dt>Respuesta elegida</dt><dd>${texto(p.preguntaDetalle.marcada)}</dd>
+                <dt>Respuesta esperada</dt><dd>${texto(p.preguntaDetalle.correcta)}</dd>
+                </dl>` : '';
+            return `<details class="ficha-partida">
+                <summary><strong>${texto(p.minijuego || p.juegoId)} · Nivel ${texto(p.nivel)}</strong>
+                    <span>${resultado} · ${Number.isFinite(p.nota) ? `${p.nota}/20` : 'Sin nota'}</span>
+                </summary>
+                <p>${texto(window.storageEco.fechaPartidaLima(p))} · ${texto(p.puntaje)} puntos · ${texto(p.estrellas)} estrellas</p>
+                <p>${texto(p.aciertos ?? 0)} aciertos · ${texto(p.errores ?? 0)} errores</p>
+                ${retos}
+                <p><strong>Desafío del Saber</strong> · ${pregunta === null ? 'Sin pregunta' : pregunta ? 'Correcta (+30)' : 'Incorrecta'}</p>
+                ${detalle}
+            </details>`;
+        }).join('');
+    }
+
     abrirFichaAlumno(clave) {
-        const perfil = window.storageEco.perfiles[clave];
-        if (!perfil) return;
+        const storage = window.storageEco;
+        if (!storage.esSesionDocente()) return;
+        const perfil = storage.perfiles[clave];
+        if (!storage.perfilValido(perfil)) return;
 
-        if (this.fichaAlumnoTitulo) this.fichaAlumnoTitulo.textContent = `Ficha Pedagógica: ${perfil.nombre}`;
-        const impacto = window.storageEco.obtenerImpacto(perfil);
-        const totalEstrellas = window.storageEco.totalEstrellasGeneral(perfil);
-        const totalNiveles = window.storageEco.totalNivelesSuperados(perfil);
-        const calif = window.storageEco.obtenerCalificacionEstudiante(perfil);
-
-        let partidasHtml = '';
-        const partidasRecientes = (perfil.partidas || []).slice(-8).reverse();
-        if (partidasRecientes.length === 0) {
-            partidasHtml = '<p style="color: #64748B; font-size: 13px; text-align: center; padding: 12px;">No hay partidas registradas aún.</p>';
-        } else {
-            partidasHtml = `
-                <table style="width: 100%; font-size: 12px; border-collapse: collapse; margin-top: 8px;">
-                    <thead>
-                        <tr style="background: #F1F5F9; text-align: left;">
-                            <th style="padding: 6px 8px;">Fecha</th>
-                            <th style="padding: 6px 8px;">Misión</th>
-                            <th style="padding: 6px 8px;">Nivel</th>
-                            <th style="padding: 6px 8px;">Puntaje</th>
-                            <th style="padding: 6px 8px;">Nota (1-20)</th>
-                            <th style="padding: 6px 8px;">Aciertos</th>
-                            <th style="padding: 6px 8px;">Pregunta Ica</th>
-                            <th style="padding: 6px 8px;">★</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        ${partidasRecientes.map(p => {
-                            const notaItem = p.nota || 18;
-                            const escItem = (typeof obtenerEscalaMINEDU === 'function')
-                                ? obtenerEscalaMINEDU(notaItem)
-                                : { literal: 'A', bg: '#DBEAFE', color: '#1D4ED8', borde: '#93C5FD' };
-                            return `
-                                <tr style="border-bottom: 1px solid #E2E8F0;">
-                                    <td style="padding: 6px 8px;">${p.fecha.slice(5, 16)}</td>
-                                    <td style="padding: 6px 8px; font-weight: 700;">${p.minijuego || p.juegoId}</td>
-                                    <td style="padding: 6px 8px;">Nivel ${p.nivel}</td>
-                                    <td style="padding: 6px 8px; font-weight: 800;">${p.puntaje}</td>
-                                    <td style="padding: 6px 8px;">
-                                        <span class="badge-mini-escala" style="background: ${escItem.bg}; color: ${escItem.color}; border: 1px solid ${escItem.borde}; padding: 2px 6px; border-radius: 6px; font-weight: 800;">
-                                            ${notaItem}/20 (${escItem.literal})
-                                        </span>
-                                    </td>
-                                    <td style="padding: 6px 8px;">${p.aciertos}/${p.aciertos + (p.errores || 0)}</td>
-                                    <td style="padding: 6px 8px; color: ${p.preguntaCorrecta ? '#15803D' : '#DC2626'}; font-weight: 800;">
-                                        ${p.preguntaCorrecta ? 'Correcta (+30)' : 'Incorrecta'}
-                                    </td>
-                                    <td style="padding: 6px 8px; color: #EAB308; font-weight: 800;">★${p.estrellas}</td>
-                                </tr>
-                            `;
-                        }).join('')}
-                    </tbody>
-                </table>
-            `;
-        }
-
-        if (this.cuerpoFichaAlumno) {
-            this.cuerpoFichaAlumno.innerHTML = `
-                <div style="display: flex; gap: 16px; align-items: center; background: #F8FAFC; border: 2px solid #E2E8F0; border-radius: 14px; padding: 14px 18px; margin-bottom: 16px;">
-                    <div style="background: var(--color-morado); color: white; width: 48px; height: 48px; border-radius: 12px; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 900;">
-                        ${perfil.nombre.charAt(0)}
-                    </div>
-                    <div>
-                        <h4 style="font-size: 17px; font-weight: 900; color: #1E1B2E; margin: 0;">${perfil.nombre}</h4>
-                        <div style="font-size: 13px; color: #64748B; font-weight: 700; margin-top: 2px;">
-                            DNI/Código: <strong>${perfil.dni || perfil.codigo || 'S/DNI'}</strong> • ${perfil.grado}° "${perfil.seccion}" Primaria
-                        </div>
-                    </div>
-                    <div style="margin-left: auto; text-align: right;">
-                        <div style="font-size: 18px; font-weight: 900; color: #B45309;">★ ${totalEstrellas} / 144</div>
-                        <div style="font-size: 12px; color: #15803D; font-weight: 800;">${totalNiveles} de 48 niveles superados</div>
-                    </div>
+        const texto = AppEcoRescate.textoHTML;
+        const totalEstrellas = storage.totalEstrellasGeneral(perfil);
+        const totalNiveles = storage.totalNivelesSuperados(perfil);
+        const calif = storage.obtenerCalificacionEstudiante(perfil);
+        const recientes = storage.partidasEvaluadas(perfil).slice(-8).reverse();
+        const medallas = CATALOGO_MEDALLAS.filter(m => perfil.medallas?.includes(m.id));
+        const seccion = perfil.seccion === 'UNICA' ? 'Única' : perfil.seccion;
+        this.fichaAlumnoTitulo.textContent = `Ficha de ${perfil.nombre}`;
+        this.cuerpoFichaAlumno.innerHTML = `
+            <div class="ficha-resumen">
+                <p><strong>${texto(perfil.grado)}.° ${texto(seccion)} · Primaria</strong>
+                    <span>DNI ${texto(storage.identificador(perfil))}</span></p>
+                <p><strong>${totalNiveles} de ${TOTAL_NIVELES_ECO} niveles superados</strong>
+                    <span>${totalEstrellas} de ${TOTAL_ESTRELLAS_ECO} estrellas</span></p>
+            </div>
+            <form id="formEvaluacionDocente" class="evaluacion-docente" novalidate>
+                <h4>Evaluación docente</h4>
+                <p>${calif.nota === null ? 'Sin nota vigente' : `${calif.esDocente ? 'Nota docente vigente' : 'Promedio del juego'} · ${calif.nota} / 20`}</p>
+                <label for="inputNotaDocente">Nota docente (1 a 20, opcional al comentar)</label>
+                <input class="input-eco" type="number" id="inputNotaDocente" min="1" max="20" step="1"
+                    value="${calif.esDocente ? calif.nota : ''}" ${perfil.archivado ? 'disabled' : ''}>
+                <label for="inputObsDocente">Comentario para el estudiante</label>
+                <textarea class="input-eco" id="inputObsDocente" rows="3" maxlength="450" ${perfil.archivado ? 'disabled' : ''}
+                    placeholder="Ej. Distinguiste cuándo cerrar el caño. Explica por qué debe quedar abierto durante el enjuague.">${texto(perfil.observacionDocente)}</textarea>
+                <div class="evaluacion-docente-acciones">
+                    <button type="submit" id="btnGuardarNotaDocente" class="boton-navegacion" ${perfil.archivado ? 'disabled' : ''}>Guardar evaluación</button>
+                    <span role="status" id="msgCalificacionGuardada"></span>
                 </div>
+            </form>
+            <details class="ficha-misiones">
+                <summary>Avance por misión</summary>
+                <ul>${Object.entries(JUEGOS).map(([id, juego]) => `<li><strong>${juego.nombre}</strong>
+                    <span>${storage.nivelesSuperadosJuego(id, perfil)} de ${juego.niveles.length} niveles · ${storage.totalEstrellasJuego(id, perfil)} estrellas</span>
+                </li>`).join('')}</ul>
+            </details>
+            <section class="ficha-historial" aria-labelledby="tituloHistorialFicha">
+                <h4 id="tituloHistorialFicha">Partidas recientes</h4>
+                ${this.partidasFichaHtml(recientes)}
+            </section>
+            <details class="ficha-medallas-grupo"><summary>Medallas (${medallas.length}/${CATALOGO_MEDALLAS.length})</summary>
+                ${medallas.length ? `<ul class="ficha-medallas">${medallas.map(m => `<li>${texto(m.nombre)}</li>`).join('')}</ul>` : '<p>Aún no tiene medallas.</p>'}
+            </details>
+            <button type="button" id="btnArchivarAlumno" class="btn-tabla-ver">${perfil.archivado ? 'Restaurar perfil' : 'Archivar perfil'}</button>
+        `;
 
-                <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 16px;">
-                    <div style="background: #EFF6FF; border: 1.5px solid #BFDBFE; border-radius: 10px; padding: 10px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 800; color: #1E40AF;">LIMPIEZA</div>
-                        <div style="font-size: 14px; font-weight: 900; color: #1E3A8A; margin-top: 2px;">${impacto.LIMPIEZA} kg</div>
-                    </div>
-                    <div style="background: #F0FDF4; border: 1.5px solid #BBF7D0; border-radius: 10px; padding: 10px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 800; color: #166534;">AGUA</div>
-                        <div style="font-size: 14px; font-weight: 900; color: #14532D; margin-top: 2px;">${impacto.AGUA} L</div>
-                    </div>
-                    <div style="background: #FEF3C7; border: 1.5px solid #FDE68A; border-radius: 10px; padding: 10px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 800; color: #92400E;">ENERGÍA</div>
-                        <div style="font-size: 14px; font-weight: 900; color: #78350F; margin-top: 2px;">${impacto.ENERGIA} kWh</div>
-                    </div>
-                    <div style="background: #FAF5FF; border: 1.5px solid #E9D5FF; border-radius: 10px; padding: 10px; text-align: center;">
-                        <div style="font-size: 11px; font-weight: 800; color: #6B21A8;">BIOHUERTO</div>
-                        <div style="font-size: 14px; font-weight: 900; color: #581C87; margin-top: 2px;">${impacto.VERDE} m²</div>
-                    </div>
-                </div>
-
-                <!-- SECCIÓN DE CALIFICACIÓN DOCENTE (1 AL 20) -->
-                <div class="caja-calificacion-docente" style="background: #F8FAFC; border: 2.5px solid #CBD5E1; border-radius: 14px; padding: 16px; margin-bottom: 16px;">
-                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
-                        <span style="font-size: 14px; font-weight: 900; color: #1E293B;">
-                            Calificación del Docente (Escala Escolar 1 al 20)
-                        </span>
-                        <span id="badgeFichaEscala" style="background: ${calif.escala.bg}; color: ${calif.escala.color}; border: 1.5px solid ${calif.escala.borde}; padding: 4px 10px; border-radius: 8px; font-size: 12px; font-weight: 800;">
-                            ${calif.escala.literal} • ${calif.escala.descripcion}
-                        </span>
-                    </div>
-
-                    <div style="display: flex; gap: 14px; align-items: center; margin-bottom: 12px; flex-wrap: wrap;">
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <label for="inputNotaDocente" style="font-size: 13px; font-weight: 800; color: #334155;">Nota (1 a 20):</label>
-                            <input type="number" id="inputNotaDocente" min="1" max="20" step="1" value="${calif.nota}" style="width: 72px; padding: 6px 10px; font-size: 18px; font-weight: 900; border: 2.5px solid var(--color-trazo); border-radius: 10px; text-align: center; color: var(--color-trazo);">
-                            <span style="font-weight: 900; font-size: 14px; color: #64748B;">/ 20</span>
-                        </div>
-                        <div style="font-size: 11.5px; color: #64748B; font-weight: 700;">
-                            MINEDU: <b>18-20 AD</b> | <b>14-17 A</b> | <b>11-13 B</b> | <b>01-10 C</b>
-                        </div>
-                    </div>
-
-                    <div style="margin-bottom: 12px;">
-                        <label for="inputObsDocente" style="font-size: 12px; font-weight: 800; color: #334155; display: block; margin-bottom: 4px;">Observación / Retroalimentación Pedagógica:</label>
-                        <input type="text" id="inputObsDocente" placeholder="Ej: Demuestra alto dominio en el cuidado del agua en Ica y clasificación de residuos." value="${perfil.observacionDocente || ''}" style="width: 100%; padding: 8px 12px; font-size: 13px; border: 2px solid #CBD5E1; border-radius: 10px; box-sizing: border-box; font-family: inherit;">
-                    </div>
-
-                    <div style="display: flex; justify-content: space-between; align-items: center;">
-                        <span id="msgCalificacionGuardada" style="font-size: 12px; font-weight: 800; color: #16A34A; display: none;">¡Calificación guardada correctamente!</span>
-                        <button type="button" id="btnGuardarNotaDocente" class="btn-principal" style="padding: 8px 20px; font-size: 13px; background: #16A34A; color: white; margin-left: auto;">
-                            Guardar Calificación
-                        </button>
-                    </div>
-                </div>
-
-                <h5 style="font-size: 14px; font-weight: 800; color: #334155; margin-bottom: 6px;">Historial Reciente de Misiones Evaluadas</h5>
-                ${partidasHtml}
-            `;
-
-            // Vincular cambio en vivo de nota para actualizar escala MINEDU
-            const inputNota = this.cuerpoFichaAlumno.querySelector('#inputNotaDocente');
-            const badgeEscala = this.cuerpoFichaAlumno.querySelector('#badgeFichaEscala');
-            const inputObs = this.cuerpoFichaAlumno.querySelector('#inputObsDocente');
-            const btnGuardar = this.cuerpoFichaAlumno.querySelector('#btnGuardarNotaDocente');
-            const msgGuardada = this.cuerpoFichaAlumno.querySelector('#msgCalificacionGuardada');
-
-            if (inputNota && badgeEscala) {
-                const actualizarBadgeEscala = () => {
-                    const n = Math.max(1, Math.min(20, Math.round(Number(inputNota.value) || 1)));
-                    const esc = (typeof obtenerEscalaMINEDU === 'function')
-                        ? obtenerEscalaMINEDU(n)
-                        : { literal: 'A', descripcion: 'Logro Esperado', bg: '#DBEAFE', color: '#1D4ED8', borde: '#93C5FD' };
-                    badgeEscala.textContent = `${esc.literal} • ${esc.descripcion}`;
-                    badgeEscala.style.background = esc.bg;
-                    badgeEscala.style.color = esc.color;
-                    badgeEscala.style.borderColor = esc.borde;
-                };
-                inputNota.addEventListener('input', actualizarBadgeEscala);
-                inputNota.addEventListener('change', actualizarBadgeEscala);
+        const form = this.cuerpoFichaAlumno.querySelector('#formEvaluacionDocente');
+        const inputNota = form.querySelector('#inputNotaDocente');
+        const inputObs = form.querySelector('#inputObsDocente');
+        const boton = form.querySelector('#btnGuardarNotaDocente');
+        const estado = form.querySelector('#msgCalificacionGuardada');
+        form.addEventListener('submit', async event => {
+            event.preventDefault();
+            if (boton.disabled) return;
+            const nota = inputNota.valueAsNumber;
+            const tieneNota = inputNota.value !== '' || inputNota.validity.badInput;
+            if (tieneNota && (!Number.isInteger(nota) || nota < 1 || nota > 20)) {
+                estado.textContent = 'Escribe un entero de 1 a 20.';
+                estado.dataset.error = 'true';
+                inputNota.setAttribute('aria-invalid', 'true');
+                inputNota.focus();
+                return;
             }
-
-            if (btnGuardar) {
-                btnGuardar.addEventListener('click', () => {
-                    const notaFinal = Math.max(1, Math.min(20, Math.round(Number(inputNota.value) || 1)));
-                    const obsFinal = inputObs ? inputObs.value : '';
-                    window.storageEco.guardarCalificacionDocente(clave, notaFinal, obsFinal);
+            inputNota.removeAttribute('aria-invalid');
+            boton.disabled = true;
+            try {
+                if (!await this.confirmarSesionDocente()) return;
+                if (storage.guardarCalificacionDocente(clave, tieneNota ? nota : null, inputObs.value)) {
+                    estado.textContent = 'Evaluación guardada.';
+                    estado.dataset.error = 'false';
+                    form.querySelector('p').textContent = Number.isInteger(perfil.calificacionDocente)
+                        ? `Nota docente vigente · ${perfil.calificacionDocente} / 20`
+                        : calif.nota === null ? 'Sin nota vigente' : `Promedio del juego · ${calif.nota} / 20`;
                     window.audioEco.moneda();
-
-                    if (msgGuardada) {
-                        msgGuardada.style.display = 'inline';
-                        setTimeout(() => { msgGuardada.style.display = 'none'; }, 2600);
-                    }
-
-                    // Actualizar panel docente en segundo plano
                     this.renderizarPanelDocente();
-                });
+                }
+            } finally {
+                boton.disabled = Boolean(perfil.archivado);
             }
-        }
+        });
 
-        if (this.modalFichaAlumno) this.modalFichaAlumno.classList.add('activo');
+        this.cuerpoFichaAlumno.querySelector('#btnArchivarAlumno').addEventListener('click', async () => {
+            if (!await this.confirmarSesionDocente()) return;
+            if (storage.archivarPerfil(clave, !perfil.archivado)) {
+                this.cerrarModal(this.modalFichaAlumno);
+                this.renderizarPanelDocente();
+            }
+        });
+        this.modalFichaAlumno.classList.add('activo');
+        this.cuerpoFichaAlumno.scrollTop = 0;
+        this.btnCerrarFichaAlumno.focus();
     }
 
     construirGridNiveles(juegoId) {
@@ -1084,7 +1090,9 @@ class AppEcoRescate {
             const desbloqueado = window.storageEco.estaDesbloqueado(juegoId, num, perfil);
             const estrellas = window.storageEco.obtenerEstrellasNivel(juegoId, num, perfil);
 
-            const btn = document.createElement('div');
+            const btn = document.createElement('button');
+            btn.type = 'button';
+            btn.disabled = !desbloqueado;
             btn.className = `boton-nivel ${desbloqueado ? '' : 'bloqueado'}`;
 
             let estrellasHtml = '';
@@ -1118,7 +1126,14 @@ class AppEcoRescate {
         }
     }
 
-    lanzarNivel(juegoId, nivelNumero) {
+    lanzarNivel(juegoId, nivelNumero, { practica = false } = {}) {
+        if (!JUEGOS[juegoId]?.niveles[nivelNumero - 1]) return;
+        if (!practica) {
+            const perfil = this.perfilParaJugar();
+            if (!perfil || !window.storageEco.estaDesbloqueado(juegoId, nivelNumero, perfil)) return;
+        }
+        const dialogo = document.getElementById('dialogoPractica');
+        if (dialogo.open) dialogo.close();
         this.cerrarModal(this.modalRegistro);
         this.vistaMenu.style.display = 'none';
         this.vistaMapa.style.display = 'none';
@@ -1130,768 +1145,237 @@ class AppEcoRescate {
             this.instanciaJuego.detener();
         }
 
+        this.vistaJuego.dataset.tema = juegoId.toLowerCase();
+
         // Fábrica polimórfica de minijuegos
-        let ClaseJuego = MinijuegoBase;
-        if (juegoId === 'LIMPIEZA' && window.LimpiezaMonstruosa) {
-            ClaseJuego = window.LimpiezaMonstruosa;
-        } else if (juegoId === 'AGUA' && window.GuardianAgua) {
-            ClaseJuego = window.GuardianAgua;
-        } else if (juegoId === 'ENERGIA' && window.ApagaAhorra) {
-            ClaseJuego = window.ApagaAhorra;
-        } else if (juegoId === 'VERDE' && window.SembradoresVerde) {
-            ClaseJuego = window.SembradoresVerde;
-        }
+        const ClaseJuego = {
+            LIMPIEZA: window.LimpiezaMonstruosa, AGUA: window.GuardianAgua,
+            ENERGIA: window.ApagaAhorra, VERDE: window.SembradoresVerde,
+            MAREA: window.MareaParacas, POLEN: window.BailePolen
+        }[juegoId];
 
         this.instanciaJuego = new ClaseJuego(this.canvas, juegoId);
+        this.instanciaJuego.practica = practica;
+        document.getElementById('textoMapaPartida').textContent = practica ? 'Prácticas' : 'Niveles';
+        document.getElementById('pistaPractica').hidden = !practica;
+        document.getElementById('textoPistaPractica').textContent = practica ? JUEGOS[juegoId].consejo : '';
         this.instanciaJuego.cargarNivel(nivelNumero);
         this.instanciaJuego.arrancar();
+        window.scrollTo(0, 0);
+        this.canvas.focus({ preventScroll: true });
     }
 
-    // Modales de la Suite (Etapa 6)
     abrirTienda() {
+        const perfil = this.perfilParaJugar();
+        if (!perfil) return;
+        document.getElementById('estadoTienda').textContent = '';
+        this.seleccionarCategoriaTienda(this.categoriaTienda || 'accesorios');
+        if (!this.modalTienda.open) this.modalTienda.showModal();
+    }
+
+    seleccionarCategoriaTienda(categoria) {
         const perfil = window.storageEco.obtenerPerfil();
-        document.getElementById('tiendaMonedas').textContent = perfil.monedas || 0;
-
-        // Vista previa del avatar
-        const canvasAvatar = document.getElementById('canvasAvatarTienda');
-        this.dibujarAvatarPreview(canvasAvatar, perfil);
-
-        this.renderizarTiendaAccesorios(perfil);
-        this.renderizarTiendaPolos(perfil);
-
-        this.modalTienda.classList.add('activo');
+        if (!perfil) return;
+        this.categoriaTienda = categoria;
+        const polos = categoria === 'polos';
+        document.getElementById('btnTabAccesorios').setAttribute('aria-pressed', String(!polos));
+        document.getElementById('btnTabPolos').setAttribute('aria-pressed', String(polos));
+        document.getElementById('tiendaContenedorAccesorios').hidden = polos;
+        document.getElementById('tiendaContenedorPolos').hidden = !polos;
+        document.getElementById('lblAvatarTienda').textContent = 'Tu avatar equipado';
+        this.dibujarAvatarPreview(document.getElementById('canvasAvatarTienda'), perfil);
+        this.renderizarTienda(perfil, polos);
     }
 
-    renderizarTiendaAccesorios(perfil) {
-        const contenedor = document.getElementById('tiendaContenedorAccesorios');
-        if (!contenedor) return;
-        contenedor.innerHTML = '';
+    renderizarTienda(perfil, polos) {
+        const contenedor = document.getElementById(polos ? 'tiendaContenedorPolos' : 'tiendaContenedorAccesorios');
+        const canvas = document.getElementById('canvasAvatarTienda');
+        const saldo = perfil.monedas || 0;
+        const propiedad = polos ? 'polo' : 'accesorio';
+        const inventario = polos ? 'polosComprados' : 'comprados';
+        const equipo = perfil[propiedad] ?? (polos ? 0 : 'NINGUNO');
+        const catalogo = polos ? COLORES_POLO : [...CATALOGO_ACCESORIOS].sort((a, b) => a.precio - b.precio);
+        document.getElementById('tiendaMonedas').textContent = saldo.toLocaleString('es-PE');
+        contenedor.replaceChildren();
 
-        const canvasAvatar = document.getElementById('canvasAvatarTienda');
-        const lblAvatar = document.getElementById('lblAvatarTienda');
-        const catalogo = window.CATALOGO_ACCESORIOS || [];
-
-        catalogo.forEach(acc => {
-            const tiene = (perfil.comprados || []).includes(acc.id) || acc.precio === 0;
-            const equipado = perfil.accesorio === acc.id;
-
-            const item = document.createElement('div');
-            item.className = `tarjeta-tienda-item ${equipado ? 'equipada' : ''}`;
-            item.setAttribute('data-id', acc.id);
-
-            let btnTxt = equipado ? 'En uso' : (tiene ? 'Equipar' : `${acc.precio} Monedas`);
-            let btnColor = equipado ? '#E2E8F0' : (tiene ? '#6EE7B7' : '#FFD84D');
-
-            let badgeHtml = '';
-            if (equipado) {
-                badgeHtml = '<span class="badge-item-tienda en-uso">En uso</span>';
-            } else if (tiene) {
-                badgeHtml = '<span class="badge-item-tienda adquirido">Comprado</span>';
-            }
-
-            item.innerHTML = `
-                ${badgeHtml}
-                <div class="caja-canvas-preview">
-                    <canvas class="canvas-item-preview" width="76" height="76" style="display: block; border-radius: 10px;"></canvas>
-                </div>
-                <div style="font-weight: 900; font-size: 12.5px; color: var(--color-morado); min-height: 32px; display: flex; align-items: center; justify-content: center; line-height: 1.25;">
-                    ${acc.nombre}
-                </div>
-                <button class="btn-principal btn-tienda-accion" style="padding: 7px 10px; font-size: 11.5px; background: ${btnColor}; width: 100%;">
-                    ${btnTxt}
+        for (const producto of catalogo) {
+            const equipado = equipo === producto.id;
+            const adquirido = producto.precio === 0 || perfil[inventario]?.includes(producto.id);
+            const faltan = adquirido ? 0 : Math.max(0, producto.precio - saldo);
+            const etiqueta = equipado ? 'Equipado' : adquirido ? 'Equipar' : `Canjear · ${producto.precio.toLocaleString('es-PE')}`;
+            const articulo = document.createElement('article');
+            articulo.className = 'tienda-producto';
+            articulo.dataset.id = producto.id;
+            articulo.dataset.equipado = String(equipado);
+            articulo.innerHTML = `
+                <button type="button" class="tienda-probar" aria-pressed="false">
+                    <canvas width="88" height="88" aria-hidden="true"></canvas>
+                    <span>Probar</span><strong>${producto.nombre}</strong>
                 </button>
-            `;
-
-            // Dibujar la vista previa del avatar usando este accesorio
-            const miniCanvas = item.querySelector('.canvas-item-preview');
-            this.dibujarAvatarPreview(miniCanvas, perfil, acc.id, perfil.polo);
-
-            // Al hacer hover o clic en la tarjeta, previsualizar en el avatar grande superior
-            item.addEventListener('mouseenter', () => {
-                this.dibujarAvatarPreview(canvasAvatar, perfil, acc.id, perfil.polo);
-                if (lblAvatar) {
-                    lblAvatar.textContent = equipado ? 'TU ECO-HÉROE (En uso)' : `TU ECO-HÉROE: ${acc.nombre}`;
-                    lblAvatar.style.color = equipado ? '#10B981' : '#7C4DFF';
-                }
-            });
-
-            item.addEventListener('mouseleave', () => {
-                this.dibujarAvatarPreview(canvasAvatar, perfil, perfil.accesorio, perfil.polo);
-                if (lblAvatar) {
-                    lblAvatar.textContent = 'TU ECO-HÉROE';
-                    lblAvatar.style.color = '#64748B';
-                }
-            });
-
-            item.addEventListener('click', (e) => {
-                if (e.target.closest('button')) return;
-                this.dibujarAvatarPreview(canvasAvatar, perfil, acc.id, perfil.polo);
-                if (lblAvatar) {
-                    lblAvatar.textContent = equipado ? 'TU ECO-HÉROE (En uso)' : `TU ECO-HÉROE: ${acc.nombre}`;
-                    lblAvatar.style.color = equipado ? '#10B981' : '#7C4DFF';
-                }
-                contenedor.querySelectorAll('.tarjeta-tienda-item').forEach(el => el.classList.remove('activa-preview'));
-                item.classList.add('activa-preview');
-            });
-
-            const btn = item.querySelector('button');
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (equipado) return;
-                if (tiene) {
-                    perfil.accesorio = acc.id;
-                    window.storageEco.guardarPerfiles();
-                    window.audioEco.clic();
-                    this.abrirTienda();
-                    this.actualizarHeader();
-                } else if (perfil.monedas >= acc.precio) {
-                    perfil.monedas -= acc.precio;
-                    if (!perfil.comprados) perfil.comprados = [];
-                    perfil.comprados.push(acc.id);
-                    perfil.accesorio = acc.id;
-                    window.storageEco.guardarPerfiles();
-                    window.audioEco.moneda();
-                    this.abrirTienda();
-                    this.actualizarHeader();
-                } else {
-                    window.audioEco.error();
-                    const faltan = acc.precio - (perfil.monedas || 0);
-                    alert(`EcoMonedas insuficientes. Necesitas ${acc.precio} Monedas (te faltan ${faltan}). ¡Supera más niveles y desafíos del saber en Ica para ganarlas!`);
-                }
-            });
-
-            contenedor.appendChild(item);
-        });
-    }
-
-    renderizarTiendaPolos(perfil) {
-        const contenedor = document.getElementById('tiendaContenedorPolos');
-        if (!contenedor) return;
-        contenedor.innerHTML = '';
-
-        const canvasAvatar = document.getElementById('canvasAvatarTienda');
-        const lblAvatar = document.getElementById('lblAvatarTienda');
-        const polos = window.COLORES_POLO || [];
-        const polosComprados = perfil.polosComprados || [0];
-        const poloActual = perfil.polo || 0;
-
-        polos.forEach(col => {
-            const tiene = polosComprados.includes(col.id) || col.precio === 0;
-            const equipado = poloActual === col.id;
-
-            const item = document.createElement('div');
-            item.className = `tarjeta-tienda-item ${equipado ? 'equipada' : ''}`;
-            item.setAttribute('data-id', col.id);
-
-            let btnTxt = equipado ? 'En uso' : (tiene ? 'Equipar' : `${col.precio} Monedas`);
-            let btnColor = equipado ? '#E2E8F0' : (tiene ? '#6EE7B7' : '#FFD84D');
-
-            let badgeHtml = '';
-            if (equipado) {
-                badgeHtml = '<span class="badge-item-tienda en-uso">En uso</span>';
-            } else if (tiene) {
-                badgeHtml = '<span class="badge-item-tienda adquirido">Comprado</span>';
-            }
-
-            item.innerHTML = `
-                ${badgeHtml}
-                <div class="caja-canvas-preview">
-                    <canvas class="canvas-item-preview" width="76" height="76" style="display: block; border-radius: 10px;"></canvas>
-                </div>
-                <div style="display: flex; align-items: center; gap: 6px; justify-content: center; min-height: 32px;">
-                    <span style="width: 14px; height: 14px; border-radius: 50%; background: ${col.color}; border: 1.8px solid var(--color-trazo); flex-shrink: 0; box-shadow: 0 1px 3px rgba(0,0,0,0.15);"></span>
-                    <span style="font-weight: 900; font-size: 11.5px; color: var(--color-morado); line-height: 1.25;">${col.nombre}</span>
-                </div>
-                <button class="btn-principal btn-tienda-accion" style="padding: 7px 10px; font-size: 11.5px; background: ${btnColor}; width: 100%;">
-                    ${btnTxt}
+                <button type="button" class="boton-navegacion btn-tienda-accion" ${equipado || faltan ? 'disabled' : ''}>
+                    ${etiqueta}
                 </button>
-            `;
-
-            // Dibujar la vista previa del avatar usando este polo y el accesorio actual
-            const miniCanvas = item.querySelector('.canvas-item-preview');
-            this.dibujarAvatarPreview(miniCanvas, perfil, perfil.accesorio, col.id);
-
-            item.addEventListener('mouseenter', () => {
-                this.dibujarAvatarPreview(canvasAvatar, perfil, perfil.accesorio, col.id);
-                if (lblAvatar) {
-                    lblAvatar.textContent = equipado ? 'TU ECO-HÉROE (En uso)' : `TU ECO-HÉROE: ${col.nombre}`;
-                    lblAvatar.style.color = equipado ? '#10B981' : '#7C4DFF';
-                }
+                ${faltan ? `<small>Te faltan ${faltan.toLocaleString('es-PE')} EcoMonedas</small>` : ''}`;
+            const accesorio = polos ? (perfil.accesorio || 'NINGUNO') : producto.id;
+            const polo = polos ? producto.id : (perfil.polo || 0);
+            const prueba = articulo.querySelector('.tienda-probar');
+            this.dibujarAvatarPreview(prueba.querySelector('canvas'), perfil, accesorio, polo);
+            prueba.addEventListener('click', () => {
+                contenedor.querySelector('[aria-pressed="true"]')?.setAttribute('aria-pressed', 'false');
+                prueba.setAttribute('aria-pressed', 'true');
+                this.dibujarAvatarPreview(canvas, perfil, accesorio, polo);
+                document.getElementById('lblAvatarTienda').textContent = `Probando ${producto.nombre}`;
             });
-
-            item.addEventListener('mouseleave', () => {
-                this.dibujarAvatarPreview(canvasAvatar, perfil, perfil.accesorio, perfil.polo);
-                if (lblAvatar) {
-                    lblAvatar.textContent = 'TU ECO-HÉROE';
-                    lblAvatar.style.color = '#64748B';
+            const accion = articulo.querySelector('.btn-tienda-accion');
+            accion.setAttribute('aria-label', `${etiqueta}: ${producto.nombre}`);
+            accion.addEventListener('click', () => {
+                const storage = window.storageEco;
+                if (storage.obtenerPerfil() !== perfil || perfil[propiedad] === producto.id) return;
+                const coleccion = perfil[inventario] ??= polos ? [0] : [];
+                const comprar = producto.precio > 0 && !coleccion.includes(producto.id);
+                if (comprar) {
+                    if ((perfil.monedas || 0) < producto.precio) return;
+                    perfil.monedas -= producto.precio;
+                    coleccion.push(producto.id);
                 }
+                perfil[propiedad] = producto.id;
+                storage.guardarPerfiles();
+                if (comprar) window.audioEco.moneda();
+                else window.audioEco.clic();
+                this.seleccionarCategoriaTienda(this.categoriaTienda);
+                document.getElementById('estadoTienda').textContent = `${producto.nombre} está equipado.`;
+                this.actualizarHeader();
+                contenedor.querySelector(`[data-id="${producto.id}"] .tienda-probar`)?.focus({ preventScroll: true });
             });
-
-            item.addEventListener('click', (e) => {
-                if (e.target.closest('button')) return;
-                this.dibujarAvatarPreview(canvasAvatar, perfil, perfil.accesorio, col.id);
-                if (lblAvatar) {
-                    lblAvatar.textContent = equipado ? 'TU ECO-HÉROE (En uso)' : `TU ECO-HÉROE: ${col.nombre}`;
-                    lblAvatar.style.color = equipado ? '#10B981' : '#7C4DFF';
-                }
-                contenedor.querySelectorAll('.tarjeta-tienda-item').forEach(el => el.classList.remove('activa-preview'));
-                item.classList.add('activa-preview');
-            });
-
-            const btn = item.querySelector('button');
-            btn.addEventListener('click', (e) => {
-                e.stopPropagation();
-                if (equipado) return;
-                if (tiene) {
-                    perfil.polo = col.id;
-                    window.storageEco.guardarPerfiles();
-                    window.audioEco.clic();
-                    this.abrirTienda();
-                    this.actualizarHeader();
-                } else if (perfil.monedas >= col.precio) {
-                    perfil.monedas -= col.precio;
-                    if (!perfil.polosComprados) perfil.polosComprados = [0];
-                    perfil.polosComprados.push(col.id);
-                    perfil.polo = col.id;
-                    window.storageEco.guardarPerfiles();
-                    window.audioEco.moneda();
-                    this.abrirTienda();
-                    this.actualizarHeader();
-                } else {
-                    window.audioEco.error();
-                    const faltan = col.precio - (perfil.monedas || 0);
-                    alert(`EcoMonedas insuficientes. Necesitas ${col.precio} Monedas (te faltan ${faltan}).`);
-                }
-            });
-
-            contenedor.appendChild(item);
-        });
+            contenedor.appendChild(articulo);
+        }
     }
 
-    dibujarAvatarPreview(canvas, perfil, accesorioForzado = null, poloForzado = null) {
-        if (!canvas) return;
+    dibujarAvatarPreview(canvas, perfil, accesorio = perfil.accesorio, polo = perfil.polo) {
         const ctx = canvas.getContext('2d');
-        if (!ctx) return;
-        
-        const w = canvas.width;
-        const h = canvas.height;
-        ctx.clearRect(0, 0, w, h);
-        
+        const { width, height } = canvas;
+        ctx.clearRect(0, 0, width, height);
+        if (!this.imagenAvatarTienda.naturalWidth) return;
+        const escala = Math.min(width, height) / 144;
         ctx.save();
-        const escala = Math.min(w / 120, h / 120);
+        ctx.translate(width / 2, height * .91);
         ctx.scale(escala, escala);
-        
-        const cx = 60;
-
-        const acc = accesorioForzado !== null ? accesorioForzado : (perfil ? (perfil.accesorio || 'NINGUNO') : 'NINGUNO');
-        const poloId = poloForzado !== null ? poloForzado : (perfil ? (perfil.polo || 0) : 0);
-
-        // Sombra
-        ctx.fillStyle = 'rgba(42, 35, 64, 0.12)';
+        ctx.fillStyle = '#183c342b';
         ctx.beginPath();
-        ctx.ellipse(cx, 108, 32, 6, 0, 0, Math.PI * 2);
+        ctx.ellipse(0, 0, 26, 5, 0, 0, Math.PI * 2);
         ctx.fill();
-
-        // Capa detrás
-        if (acc === 'CAPA') {
-            ctx.fillStyle = '#10B981';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 2.8;
-            ctx.beginPath();
-            ctx.moveTo(cx - 18, 68);
-            ctx.quadraticCurveTo(cx - 38, 88, cx - 34, 112);
-            ctx.quadraticCurveTo(cx, 118, cx + 34, 112);
-            ctx.quadraticCurveTo(cx + 38, 88, cx + 18, 68);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-
-            // Pliegues
-            ctx.strokeStyle = '#059669';
-            ctx.lineWidth = 1.8;
-            ctx.beginPath();
-            ctx.moveTo(cx - 18, 76);
-            ctx.quadraticCurveTo(cx - 24, 94, cx - 20, 111);
-            ctx.moveTo(cx + 18, 76);
-            ctx.quadraticCurveTo(cx + 24, 94, cx + 20, 111);
-            ctx.stroke();
-        }
-
-        // Color del polo
-        const polos = window.COLORES_POLO || [];
-        const poloObj = polos.find(c => c.id === poloId) || { color: '#FFFFFF' };
-        const colorPolo = poloObj.color;
-
-        // Torso / Polo
-        ctx.fillStyle = colorPolo;
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.moveTo(cx - 22, 70);
-        ctx.quadraticCurveTo(cx - 26, 86, cx - 20, 104);
-        ctx.lineTo(cx + 20, 104);
-        ctx.quadraticCurveTo(cx + 26, 86, cx + 22, 70);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Sombra suave en el torso
-        ctx.fillStyle = 'rgba(0, 0, 0, 0.08)';
-        ctx.beginPath();
-        ctx.moveTo(cx - 22, 70);
-        ctx.quadraticCurveTo(cx - 26, 86, cx - 20, 104);
-        ctx.lineTo(cx - 10, 104);
-        ctx.lineTo(cx - 14, 70);
-        ctx.closePath();
-        ctx.fill();
-
-        // Mangas
-        ctx.fillStyle = colorPolo;
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.ellipse(cx - 24, 78, 7, 10, -0.4, 0, Math.PI * 2);
-        ctx.ellipse(cx + 24, 78, 7, 10, 0.4, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Cuello
-        ctx.fillStyle = '#FFE2BF';
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.rect(cx - 6, 56, 12, 12);
-        ctx.fill();
-        ctx.stroke();
-
-        // Broche frontal de la capa
-        if (acc === 'CAPA') {
-            ctx.fillStyle = '#F59E0B';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            ctx.arc(cx, 68, 5.5, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#10B981';
-            ctx.beginPath();
-            ctx.arc(cx, 68, 2.6, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
-        // Cabeza
-        ctx.fillStyle = '#FFE2BF';
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.8;
-        ctx.beginPath();
-        ctx.arc(cx, 46, 20, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Orejas
-        ctx.beginPath();
-        ctx.arc(cx - 20, 48, 4.5, 0, Math.PI * 2);
-        ctx.arc(cx + 20, 48, 4.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        // Cabello base
-        ctx.fillStyle = '#4A2810';
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.5;
-        ctx.beginPath();
-        ctx.arc(cx, 42, 21, Math.PI * 0.85, Math.PI * 2.15);
-        ctx.quadraticCurveTo(cx + 8, 34, cx, 36);
-        ctx.quadraticCurveTo(cx - 8, 34, cx - 20, 42);
-        ctx.closePath();
-        ctx.fill();
-        ctx.stroke();
-
-        // Mechón frontal
-        ctx.beginPath();
-        ctx.moveTo(cx - 6, 36);
-        ctx.quadraticCurveTo(cx - 1, 42, cx + 5, 38);
-        ctx.quadraticCurveTo(cx + 2, 34, cx - 6, 36);
-        ctx.fill();
-
-        // Ojos
-        ctx.fillStyle = '#2A2340';
-        ctx.beginPath();
-        ctx.arc(cx - 7, 46, 3.2, 0, Math.PI * 2);
-        ctx.arc(cx + 7, 46, 3.2, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Brillo ojos
-        ctx.fillStyle = '#FFFFFF';
-        ctx.beginPath();
-        ctx.arc(cx - 6, 45, 1.2, 0, Math.PI * 2);
-        ctx.arc(cx + 8, 45, 1.2, 0, Math.PI * 2);
-        ctx.arc(cx - 8, 47, 0.6, 0, Math.PI * 2);
-        ctx.arc(cx + 6, 47, 0.6, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Mejillas sonrosadas
-        ctx.fillStyle = 'rgba(255, 107, 107, 0.45)';
-        ctx.beginPath();
-        ctx.arc(cx - 12, 51, 3.5, 0, Math.PI * 2);
-        ctx.arc(cx + 12, 51, 3.5, 0, Math.PI * 2);
-        ctx.fill();
-
-        // Sonrisa
-        ctx.strokeStyle = '#2A2340';
-        ctx.lineWidth = 2.2;
-        ctx.lineCap = 'round';
-        ctx.beginPath();
-        ctx.arc(cx, 51, 5, 0.2, Math.PI - 0.2);
-        ctx.stroke();
-
-        // Accesorios
-        ctx.lineWidth = 2.5;
-        ctx.strokeStyle = '#2A2340';
-
-        if (acc === 'GORRA') {
-            ctx.fillStyle = '#EB5757';
-            ctx.beginPath();
-            ctx.arc(cx, 34, 16.5, Math.PI, 0);
-            ctx.fill();
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.ellipse(cx + 12, 35, 14, 5.5, 0.15, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#FFE066';
-            ctx.beginPath();
-            ctx.arc(cx, 25, 2.8, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            // Emblema deportivo
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.arc(cx, 31, 2.5, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (acc === 'VISERA') {
-            ctx.fillStyle = '#2563EB';
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(cx - 17, 34, 34, 6.5, 2);
-            else ctx.rect(cx - 17, 34, 34, 6.5);
-            ctx.fill();
-            ctx.stroke();
-            ctx.fillStyle = '#3B82F6';
-            ctx.beginPath();
-            ctx.ellipse(cx + 11, 37, 16, 5.5, 0.14, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            // Franja deportiva
-            ctx.fillStyle = '#FFFFFF';
-            ctx.beginPath();
-            ctx.ellipse(cx + 8, 36.5, 8, 1.5, 0.14, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (acc === 'LENTES') {
-            ctx.fillStyle = '#0F172A';
-            ctx.strokeStyle = '#F59E0B';
-            ctx.lineWidth = 2.2;
-            ctx.beginPath();
-            if (ctx.roundRect) {
-                ctx.roundRect(cx - 16, 41, 13, 10, 3);
-                ctx.roundRect(cx + 3, 41, 13, 10, 3);
-            } else {
-                ctx.rect(cx - 16, 41, 13, 10);
-                ctx.rect(cx + 3, 41, 13, 10);
-            }
-            ctx.fill();
-            ctx.stroke();
-            ctx.beginPath();
-            ctx.moveTo(cx - 3, 45);
-            ctx.lineTo(cx + 3, 45);
-            ctx.stroke();
-            // Destello reflejo
-            ctx.strokeStyle = 'rgba(255, 255, 255, 0.7)';
-            ctx.lineWidth = 1.6;
-            ctx.beginPath();
-            ctx.moveTo(cx - 13, 43);
-            ctx.lineTo(cx - 9, 48);
-            ctx.moveTo(cx + 6, 43);
-            ctx.lineTo(cx + 10, 48);
-            ctx.stroke();
-        } else if (acc === 'AUDIFONOS') {
-            ctx.strokeStyle = '#334155';
-            ctx.lineWidth = 4;
-            ctx.beginPath();
-            ctx.arc(cx, 42, 23, Math.PI, 0);
-            ctx.stroke();
-            // Almohadilla superior
-            ctx.strokeStyle = '#7C3AED';
-            ctx.lineWidth = 6;
-            ctx.beginPath();
-            ctx.arc(cx, 42, 23, Math.PI * 1.25, Math.PI * 1.75);
-            ctx.stroke();
-            // Almohadillas laterales
-            ctx.fillStyle = '#EF4444';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.ellipse(cx - 21, 46, 5.5, 10, 0, 0, Math.PI * 2);
-            ctx.ellipse(cx + 21, 46, 5.5, 10, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-            // Detalle interior
-            ctx.fillStyle = '#7C3AED';
-            ctx.beginPath();
-            ctx.ellipse(cx - 21, 46, 3, 6, 0, 0, Math.PI * 2);
-            ctx.ellipse(cx + 21, 46, 3, 6, 0, 0, Math.PI * 2);
-            ctx.fill();
-        } else if (acc === 'SOMBRERO') {
-            ctx.fillStyle = '#FDE68A';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            if (ctx.roundRect) ctx.roundRect(cx - 12, 18, 24, 15, [6, 6, 0, 0]);
-            else ctx.rect(cx - 12, 18, 24, 15);
-            ctx.fill();
-            ctx.stroke();
-            // Cinta morada del Señor de Luren
-            ctx.fillStyle = '#7C3AED';
-            ctx.beginPath();
-            ctx.rect(cx - 12, 28, 24, 5);
-            ctx.fill();
-            ctx.stroke();
-            // Hebilla dorada
-            ctx.fillStyle = '#F59E0B';
-            ctx.fillRect(cx - 3, 28, 6, 5);
-            // Ala ancha protectora solar
-            ctx.fillStyle = '#FBBF24';
-            ctx.beginPath();
-            ctx.ellipse(cx, 33, 29, 7.5, 0, 0, Math.PI * 2);
-            ctx.fill();
-            ctx.stroke();
-        } else if (acc === 'CORONA') {
-            ctx.fillStyle = '#FBBF24';
-            ctx.strokeStyle = '#2A2340';
-            ctx.lineWidth = 2.5;
-            ctx.beginPath();
-            ctx.moveTo(cx - 17, 33);
-            ctx.lineTo(cx - 15, 18);
-            ctx.lineTo(cx - 8, 25);
-            ctx.lineTo(cx, 13);
-            ctx.lineTo(cx + 8, 25);
-            ctx.lineTo(cx + 15, 18);
-            ctx.lineTo(cx + 17, 33);
-            ctx.closePath();
-            ctx.fill();
-            ctx.stroke();
-            // Joya central esmeralda
-            ctx.fillStyle = '#10B981';
-            ctx.beginPath();
-            ctx.arc(cx, 24, 2.8, 0, Math.PI * 2);
-            ctx.fill();
-            // Joyas laterales rubí
-            ctx.fillStyle = '#EF4444';
-            ctx.beginPath();
-            ctx.arc(cx - 10, 26, 2, 0, Math.PI * 2);
-            ctx.arc(cx + 10, 26, 2, 0, Math.PI * 2);
-            ctx.fill();
-        }
-
+        LimpiezaMonstruosa.dibujarAspecto(ctx, this.imagenAvatarTienda, { accesorio, polo });
         ctx.restore();
     }
 
     abrirMedallas() {
-        const perfil = window.storageEco.obtenerPerfil();
-        const contenedor = document.getElementById('medallasContenedorGrid');
-        if (!contenedor) return;
-        contenedor.innerHTML = '';
+        if (!this.perfilParaJugar()) return;
+        this.renderizarMedallas('todas');
+        if (!this.modalMedallas.open) this.modalMedallas.showModal();
+    }
 
-        const medallasCatalogo = window.CATALOGO_MEDALLAS || [];
-        const historial = perfil.partidas || [];
-        const totalSuperados = window.storageEco.totalNivelesSuperados(perfil);
-        const totalEstrellas = window.storageEco.totalEstrellasGeneral(perfil);
-
-        medallasCatalogo.forEach((med, idx) => {
-            const desbloqueada = (perfil.medallas || []).includes(med.id);
-
-            // Calcular avance
-            let progresoTexto = '';
-            if (med.id === 'PRIMERA_MISION') progresoTexto = `${Math.min(1, totalSuperados)} / 1 nivel`;
-            else if (med.id === 'EXPLORADOR') progresoTexto = `${new Set(historial.map(s => s.juegoId)).size} / 4 minijuegos`;
-            else if (med.id === 'RECICLADOR') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('LIMPIEZA', perfil)} / 12 niveles`;
-            else if (med.id === 'GUARDIAN') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('AGUA', perfil)} / 12 niveles`;
-            else if (med.id === 'CAZAVATIOS') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('ENERGIA', perfil)} / 12 niveles`;
-            else if (med.id === 'MANO_VERDE') progresoTexto = `${window.storageEco.nivelesSuperadosJuego('VERDE', perfil)} / 12 niveles`;
-            else if (med.id === 'CIEN_LITROS') {
-                const litros = historial.filter(s => s.juegoId === 'AGUA').reduce((a, b) => a + (b.impacto || 0), 0);
-                progresoTexto = `${Math.round(litros)} / 100 Litros`;
-            } else if (med.id === 'CONSTANTE') progresoTexto = `${historial.length} / 20 partidas`;
-            else if (med.id === 'COLECCIONISTA') progresoTexto = `${totalEstrellas} / 75 estrellas`;
-            else if (med.id === 'ECO_HEROE') progresoTexto = `${totalSuperados} / 48 niveles`;
-            else if (med.id === 'SABIO') {
-                const bien = historial.filter(s => s.preguntaCorrecta === 'SI').length;
-                progresoTexto = `${bien} / 5 desafíos`;
-            }
-
-            const card = document.createElement('div');
-            card.style.cssText = `
-                background: ${desbloqueada ? '#FFFFFF' : '#F8FAFC'};
-                border: 2.5px solid ${desbloqueada ? med.color : '#CBD5E1'};
-                border-radius: 16px; padding: 14px; text-align: center;
-                box-shadow: ${desbloqueada ? `0 5px 0 ${med.color}` : 'none'};
-                opacity: ${desbloqueada ? '1' : '0.75'};
-                display: flex; flex-direction: column; justify-content: space-between;
-            `;
-
-            card.innerHTML = `
-                <div>
-                    <div style="font-size: 11px; font-weight: 900; color: #64748B; margin-bottom: 4px;">MEDALLA ${idx + 1} DE 14</div>
-                    <div style="font-weight: 900; font-size: 14px; color: ${desbloqueada ? med.color : '#475569'}; margin-bottom: 6px;">${med.nombre}</div>
-                    <div style="font-size: 12px; color: #475569; line-height: 1.35;">${med.desc}</div>
-                </div>
-                <div style="margin-top: 10px;">
-                    ${progresoTexto ? `<div style="font-size: 11px; font-weight: 700; color: #64748B; margin-bottom: 4px;">Avance: ${progresoTexto}</div>` : ''}
-                    <div style="font-size: 11px; font-weight: 900; padding: 4px 8px; border-radius: 8px; display: inline-block; background: ${desbloqueada ? '#DCFCE7' : '#F1F5F9'}; color: ${desbloqueada ? '#15803D' : '#94A3B8'};">
-                        ${desbloqueada ? 'DESBLOQUEADA' : 'BLOQUEADA'}
-                    </div>
-                </div>
-            `;
-            contenedor.appendChild(card);
+    renderizarMedallas(filtro) {
+        const storage = window.storageEco;
+        const perfil = storage.obtenerPerfil();
+        if (!perfil) return;
+        const avances = storage.progresoMedallas(perfil);
+        const ganadas = new Set(perfil.medallas || []);
+        const medallas = CATALOGO_MEDALLAS.map(medalla => {
+            const { actual, meta, unidad } = avances[medalla.id];
+            const ganada = ganadas.has(medalla.id);
+            return { ...medalla, ganada, actual: ganada ? meta : Math.min(meta, actual), meta, unidad };
         });
+        const total = medallas.length;
+        const cantidad = medallas.filter(m => m.ganada).length;
+        const barra = document.getElementById('medallasBarra');
+        barra.max = total;
+        barra.value = cantidad;
+        document.getElementById('medallasTotal').textContent = `${cantidad} de ${total} medallas`;
+        const pendientes = medallas.filter(m => !m.ganada).sort((a, b) => b.actual / b.meta - a.actual / a.meta);
+        const proxima = pendientes.at(0);
+        document.getElementById('proximaMedalla').textContent = proxima
+            ? `Meta más cercana: ${proxima.nombre}. ${proxima.desc}` : '¡Colección completa!';
 
-        this.modalMedallas.classList.add('activo');
+        document.querySelectorAll('#filtroMedallas button').forEach(boton =>
+            boton.setAttribute('aria-pressed', String(boton.dataset.medallas === filtro)));
+        const visibles = medallas.filter(m => filtro === 'todas' || m.ganada === (filtro === 'ganadas'));
+        const iconos = { meta: '✓', brujula: '✦', estrella: '★', fuego: 'ϟ', destello: '✧', libro: '✎',
+            reciclaje: '♻', agua: '◈', energia: 'ϟ', planta: '❧', gota: '◈', medalla: '◆', estrellas: '✶', corona: '✸' };
+        document.getElementById('medallasContenedorGrid').innerHTML = visibles.length ? visibles.map(m => `
+            <article class="medalla-premio" data-ganada="${m.ganada}" style="--medalla-color:${m.color}">
+                <div class="medalla-distintivo" aria-hidden="true">${iconos[m.iconoId]}</div>
+                <div>
+                    <h3>${m.nombre}</h3>
+                    <p>${m.desc}</p>
+                    ${m.ganada ? '<strong class="medalla-ganada">Ganada</strong>' : `
+                        <progress max="${m.meta}" value="${m.actual}" aria-label="Avance de ${m.nombre}"></progress>
+                        <span class="medalla-fraccion">${(Math.floor(m.actual * 10) / 10).toLocaleString('es-PE')} de ${m.meta} ${m.unidad}</span>`}
+                </div>
+            </article>`).join('') : '<p class="premio-vacio">Tus medallas aparecerán aquí cuando completes sus metas.</p>';
     }
 
     abrirRanking() {
+        const perfil = this.perfilParaJugar();
+        if (!perfil) return;
+        document.getElementById('filtroRankingGrado').value = perfil.grado;
+        document.getElementById('filtroRankingSeccion').value = perfil.seccion;
         this.renderizarTablaRanking();
-        this.modalRanking.classList.add('activo');
+        if (!this.modalRanking.open) this.modalRanking.showModal();
     }
 
     renderizarTablaRanking() {
-        const contenedor = document.getElementById('rankingContenedorTabla');
-        if (!contenedor) return;
-
-        const fGrado = document.getElementById('filtroRankingGrado');
-        const fSecc = document.getElementById('filtroRankingSeccion');
-        const grado = fGrado ? fGrado.value : null;
-        const seccion = fSecc ? fSecc.value : null;
-
+        const grado = document.getElementById('filtroRankingGrado').value;
+        const seccion = document.getElementById('filtroRankingSeccion').value;
         const ranking = window.storageEco.obtenerRanking(grado, seccion);
-
-        if (ranking.length === 0) {
-            contenedor.innerHTML = '<p style="text-align: center; color: #64748B; padding: 24px;">No hay registros para este grado y sección.</p>';
+        const aula = `${grado}.° ${seccion === 'UNICA' ? 'Única' : seccion}`;
+        const indice = ranking.findIndex(fila => fila.esUsuarioActual);
+        const resumen = document.getElementById('rankingResumen');
+        const contenedor = document.getElementById('rankingContenedorTabla');
+        if (!ranking.length) {
+            resumen.textContent = `Todavía no hay estudiantes registrados en ${aula}.`;
+            contenedor.replaceChildren();
             return;
         }
-
-        let html = `
-            <table style="width: 100%; border-collapse: collapse; font-size: 13.5px;">
-                <thead>
-                    <tr style="background: var(--color-morado); color: #FFFFFF; text-align: left;">
-                        <th style="padding: 10px 12px; border-radius: 10px 0 0 0;">Puesto</th>
-                        <th style="padding: 10px 12px;">Estudiante</th>
-                        <th style="padding: 10px 12px;">Aula</th>
-                        <th style="padding: 10px 12px;">Estrellas</th>
-                        <th style="padding: 10px 12px; border-radius: 0 10px 0 0;">Puntaje</th>
-                    </tr>
-                </thead>
-                <tbody>
-        `;
-
-        ranking.forEach((r, idx) => {
-            let badgeClass = 'puesto-otro';
-            if (idx === 0) badgeClass = 'puesto-1';
-            else if (idx === 1) badgeClass = 'puesto-2';
-            else if (idx === 2) badgeClass = 'puesto-3';
-
-            const esTuFila = r.esUsuarioActual;
-            const bgRow = esTuFila ? '#FEF9C3' : (idx % 2 === 0 ? '#FFFFFF' : '#F8FAFC');
-
-            html += `
-                <tr style="border-bottom: 1.5px solid #E2E8F0; background: ${bgRow};">
-                    <td style="padding: 10px 12px;"><span class="puesto-badge ${badgeClass}">${idx + 1}°</span></td>
-                    <td style="padding: 10px 12px; font-weight: 800; color: var(--color-trazo);">
-                        ${r.nombre} ${esTuFila ? '<span style="background: #EAB308; color: #FFFFFF; font-size: 10px; font-weight: 900; padding: 2px 6px; border-radius: 6px; margin-left: 6px;">(TÚ)</span>' : ''}
-                    </td>
-                    <td style="padding: 10px 12px; font-weight: 700; color: #64748B;">${r.grado}° "${r.seccion}"</td>
-                    <td style="padding: 10px 12px; font-weight: 800; color: #D97706;">★ ${r.estrellas}</td>
-                    <td style="padding: 10px 12px; font-weight: 900; color: var(--color-morado);">${r.puntaje.toLocaleString()} pts</td>
-                </tr>
-            `;
-        });
-
-        html += '</tbody></table>';
-        contenedor.innerHTML = html;
+        resumen.textContent = indice < 0 ? `Estudiantes en ${aula}: ${ranking.length}`
+            : `Tu puesto en ${aula}: ${indice + 1} de ${ranking.length} · ${ranking[indice].estrellas} estrellas`;
+        contenedor.innerHTML = `
+            <table class="tabla-ranking-premio" aria-label="Estrellas y puntajes del salón">
+                <thead><tr><th scope="col">Puesto</th><th scope="col">Estudiante</th><th scope="col">Estrellas</th><th scope="col">Puntos</th></tr></thead>
+                <tbody>${ranking.map((fila, i) => `
+                    <tr data-propia="${fila.esUsuarioActual}">
+                        <td><span class="puesto-badge ${i < 3 ? `puesto-${i + 1}` : 'puesto-otro'}">${i + 1}</span></td>
+                        <th scope="row">${AppEcoRescate.textoHTML(fila.nombre)} ${fila.esUsuarioActual ? '<span class="ranking-tu">Tú</span>' : ''}</th>
+                        <td><span aria-hidden="true">★ </span>${fila.estrellas}</td>
+                        <td>${fila.puntaje.toLocaleString('es-PE')}</td>
+                    </tr>`).join('')}</tbody>
+            </table>`;
     }
 
     abrirImpacto() {
-        const impacto = window.storageEco.obtenerImpacto();
-        const contenedor = document.getElementById('impactoContenedorCards');
-        if (!contenedor) return;
-
-        // Equivalencias concretas para primaria en Ica
-        const botellas = Math.round(impacto.LIMPIEZA / 0.05);
-        const bidones = Math.max(1, Math.round(impacto.AGUA / 3));
-        const horasLuz = Math.round(impacto.ENERGIA * 20);
-        const plantulas = Math.round(impacto.VERDE / 0.5);
-
-        contenedor.innerHTML = `
-            <div style="background: #E0F2F1; border: 2.5px solid var(--color-trazo); border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 4px 0 var(--color-trazo);">
-                <div style="font-size: 11px; font-weight: 800; color: #23786A; text-transform: uppercase;">Residuos Reciclados</div>
-                <div style="font-size: 26px; font-weight: 900; color: #1B5E53; margin: 4px 0;">${impacto.LIMPIEZA} kg</div>
-                <div style="font-size: 12.5px; font-weight: 600; color: #334155;">Plástico, papel y metal acopiados en la plaza</div>
-                <div style="font-size: 11.5px; font-weight: 700; color: #23786A; margin-top: 6px;">Aprox. ${botellas} botellas o envases recuperados</div>
-            </div>
-            <div style="background: #E1F5FE; border: 2.5px solid var(--color-trazo); border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 4px 0 var(--color-trazo);">
-                <div style="font-size: 11px; font-weight: 800; color: #2E80A8; text-transform: uppercase;">Agua Preservada</div>
-                <div style="font-size: 26px; font-weight: 900; color: #1E5874; margin: 4px 0;">${impacto.AGUA} Litros</div>
-                <div style="font-size: 12.5px; font-weight: 600; color: #334155;">Ahorro por cierre oportuno en lavaderos</div>
-                <div style="font-size: 11.5px; font-weight: 700; color: #2E80A8; margin-top: 6px;">Equivalente a ${bidones} bidones escolares de agua potable</div>
-            </div>
-            <div style="background: #FFF8E1; border: 2.5px solid var(--color-trazo); border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 4px 0 var(--color-trazo);">
-                <div style="font-size: 11px; font-weight: 800; color: #DFA855; text-transform: uppercase;">Energía Conservada</div>
-                <div style="font-size: 26px; font-weight: 900; color: #B57A22; margin: 4px 0;">${impacto.ENERGIA} kWh</div>
-                <div style="font-size: 12.5px; font-weight: 600; color: #334155;">Luces y equipos apagados en aulas vacías</div>
-                <div style="font-size: 11.5px; font-weight: 700; color: #B57A22; margin-top: 6px;">Equivale a ${horasLuz} horas de iluminación escolar LED</div>
-            </div>
-            <div style="background: #E8F5E9; border: 2.5px solid var(--color-trazo); border-radius: 16px; padding: 16px; text-align: center; box-shadow: 0 4px 0 var(--color-trazo);">
-                <div style="font-size: 11px; font-weight: 800; color: #4E9A45; text-transform: uppercase;">Área Verde Cuidada</div>
-                <div style="font-size: 26px; font-weight: 900; color: #35722E; margin: 4px 0;">${impacto.VERDE} m²</div>
-                <div style="font-size: 12.5px; font-weight: 600; color: #334155;">Superficie cultivada en el biohuerto escolar</div>
-                <div style="font-size: 11.5px; font-weight: 700; color: #35722E; margin-top: 6px;">Aprox. ${plantulas} plántulas u hortalizas sembradas</div>
-            </div>
-        `;
-
-        this.modalImpacto.classList.add('activo');
+        const perfil = this.perfilParaJugar();
+        if (!perfil) return;
+        const impacto = window.storageEco.obtenerImpacto(perfil);
+        const unidades = { LIMPIEZA: 'kg clasificados', AGUA: 'L ahorrados', ENERGIA: 'kWh ahorrados',
+            VERDE: 'm² atendidos', MAREA: 'residuos entregados', POLEN: 'rutas de polinización' };
+        document.getElementById('impactoContenedorCards').innerHTML = Object.entries(JUEGOS).map(([id, juego]) => `
+            <article class="impacto-mision tema-${id.toLowerCase()}">
+                <div class="impacto-cifra">
+                    <span class="imagen-practica" aria-hidden="true"></span>
+                    <div><h3>${juego.nombre}</h3><strong>${impacto[id].toLocaleString('es-PE')}</strong> ${unidades[id]}</div>
+                </div>
+                <p>${juego.aprendizaje.practica}</p>
+                <button type="button" class="boton-navegacion" data-jugar-mision="${id}" aria-label="Jugar ${juego.nombre}">Jugar misión</button>
+            </article>`).join('');
+        if (!this.modalImpacto.open) this.modalImpacto.showModal();
     }
 
     cerrarModal(modal) {
-        if (modal) modal.classList.remove('activo');
+        if (modal instanceof HTMLDialogElement) modal.close();
+        else if (modal) modal.classList.remove('activo');
     }
 }
 
 // Iniciar aplicación al cargar el DOM
 window.addEventListener('DOMContentLoaded', () => {
-    if (window.location.hash === '#tienda' || window.location.hash.startsWith('#juego-')) {
-        let activo = window.storageEco.cargarEstudianteActivo();
-        if (!activo || !activo.nombre) {
-            window.storageEco.establecerEstudianteActivo({
-                nombre: 'Mateo Quispe',
-                grado: 5,
-                seccion: 'A'
-            });
-            const p = window.storageEco.obtenerPerfil();
-            if (p) {
-                p.monedas = 248;
-                window.storageEco.guardarPerfiles();
-            }
-        }
-    }
     window.appEco = new AppEcoRescate();
-    if (window.location.hash === '#tienda') {
-        window.appEco.abrirTienda();
-    } else if (window.location.hash.startsWith('#juego-')) {
-        const tipoId = window.location.hash.replace('#juego-', '');
-        window.appEco.lanzarNivel(tipoId, 1);
-        if (window.appEco.instanciaJuego) {
-            window.appEco.instanciaJuego.iniciarPartida();
-            window.appEco.instanciaJuego.spawnEcoBurbuja();
-            window.appEco.instanciaJuego.crearTextoFlotante('+30 ¡PLÁSTICO!', 480, 290, '#38BDF8', 1.3);
-            window.appEco.instanciaJuego.hablarMascota('¡Excelente inicio! ¡A limpiar Ica!');
-        }
-    }
 });

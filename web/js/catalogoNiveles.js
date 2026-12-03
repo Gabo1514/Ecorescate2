@@ -1,6 +1,6 @@
 /**
  * Operación EcoRescate - Catálogo Completo de Niveles y Datos Educativos
- * Contiene los 40 niveles (10 por minijuego), retos, criterios de evaluación,
+ * Contiene los niveles de las cuatro misiones originales, retos, criterios de evaluación,
  * datos curiosos de Ica y Perú (14 por juego) y preguntas del Desafío del Saber.
  */
 
@@ -138,10 +138,10 @@ const JUEGOS = {
                 titulo: 'Racha recicladora',
                 tiempo: 120,
                 err2: 2, err3: 0,
-                novedad: 'Recicla de manera constante y sin equivocaciones para elevar tu multiplicador.',
+                novedad: 'Organiza la mochila para completar una vuelta con los tres materiales.',
                 retos: [
                     { clave: 'ACIERTOS', meta: 12, corto: 'Reciclados', desc: 'Recicla 12 residuos en total' },
-                    { clave: 'COMBO', meta: 3, corto: 'Combo 3x', desc: 'Alcanza una racha de combo 3x' }
+                    { clave: 'CIRCUITO', meta: 1, corto: 'Vueltas', desc: 'Entrega plástico, papel y metal para cerrar una vuelta.' }
                 ]
             },
             {
@@ -171,9 +171,9 @@ const JUEGOS = {
                 titulo: 'Coordinación avanzada',
                 tiempo: 130,
                 err2: 2, err3: 0,
-                novedad: null,
+                novedad: 'Cada vuelta necesita una entrega de cada material.',
                 retos: [
-                    { clave: 'COMBO', meta: 4, corto: 'Combo 4x', desc: 'Alcanza una racha de combo 4x' },
+                    { clave: 'CIRCUITO', meta: 2, corto: 'Vueltas', desc: 'Completa dos vueltas con los tres materiales.' },
                     { clave: 'ACIERTOS', meta: 18, corto: 'Reciclados', desc: 'Recicla 18 residuos en total' }
                 ]
             },
@@ -334,9 +334,10 @@ const JUEGOS = {
                 titulo: 'Reacción oportuna',
                 tiempo: 80,
                 err2: 2, err3: 1,
-                novedad: 'Menor tiempo disponible: vigila atentamente los cuatro puntos.',
+                novedad: 'Atiende primero la fuga de mayor caudal. Tienes 6 segundos.',
                 retos: [
-                    { clave: 'CERRADOS', meta: 14, corto: 'Grifos', desc: 'Cierra 14 grifos en total' }
+                    { clave: 'CERRADOS', meta: 13, corto: 'Grifos', desc: 'Cierra 13 grifos en total' },
+                    { clave: 'URGENTE', meta: 2, corto: 'Urgentes', desc: 'Cierra 2 fugas urgentes antes de que acabe su aviso.' }
                 ]
             },
             {
@@ -378,9 +379,10 @@ const JUEGOS = {
                 titulo: 'Preservación total',
                 tiempo: 120,
                 err2: 2, err3: 0,
-                novedad: null,
+                novedad: 'Las fugas grandes vacían antes el tanque. Priorízalas sin cortar el enjuague.',
                 retos: [
-                    { clave: 'LITROS', meta: 150, corto: 'Litros', desc: 'Ahorra 150 litros de agua potable' }
+                    { clave: 'LITROS', meta: 150, corto: 'Litros', desc: 'Ahorra 150 litros de agua potable' },
+                    { clave: 'URGENTE', meta: 3, corto: 'Urgentes', desc: 'Resuelve 3 fugas de alto caudal a tiempo.' }
                 ]
             },
             {
@@ -538,8 +540,9 @@ const JUEGOS = {
                 titulo: 'Inspección autónoma',
                 tiempo: 90,
                 err2: 2, err3: 1,
-                novedad: 'A partir de aquí no habrá indicadores de asistencia: identifica tú qué aula está desocupada.',
-                retos: [{ clave: 'APAGADOS', meta: 20, corto: 'Desactivados', desc: 'Apaga o desconecta 20 elementos' }]
+                novedad: 'Los equipos con aviso gastan más. Atiéndelos primero en aulas vacías.',
+                retos: [{ clave: 'APAGADOS', meta: 17, corto: 'Desactivados', desc: 'Apaga o desconecta 17 elementos' },
+                    { clave: 'PRIORIDAD', meta: 4, corto: 'Prioritarios', desc: 'Apaga 4 equipos con aviso de alto consumo.' }]
             },
             {
                 numero: 6,
@@ -557,8 +560,9 @@ const JUEGOS = {
                 titulo: 'Término de turno',
                 tiempo: 90,
                 err2: 2, err3: 0,
-                novedad: 'Aulas desalojadas con mayor frecuencia por cambio de horario.',
-                retos: [{ clave: 'APAGADOS', meta: 26, corto: 'Desactivados', desc: 'Apaga o desconecta 26 elementos' }]
+                novedad: 'Prioriza el consumo alto mientras cambian los grupos de aula.',
+                retos: [{ clave: 'APAGADOS', meta: 24, corto: 'Desactivados', desc: 'Apaga o desconecta 24 elementos' },
+                    { clave: 'PRIORIDAD', meta: 6, corto: 'Prioritarios', desc: 'Apaga 6 equipos antes de que termine el aviso.' }]
             },
             {
                 numero: 8,
@@ -736,10 +740,10 @@ const JUEGOS = {
                 titulo: 'Sol del mediodía',
                 tiempo: 120,
                 err2: 2, err3: 1,
-                novedad: 'Temperatura elevada: la humedad superficial desciende más rápido.',
+                novedad: 'La regadera se recarga sola. Prioriza el suelo agrietado.',
                 retos: [
                     { clave: 'FLORES', meta: 6, corto: 'Floración', desc: 'Consigue 6 plantas en flor' },
-                    { clave: 'RIEGO', meta: 8, corto: 'Riego', desc: 'Aplica 8 riegos oportunos' }
+                    { clave: 'RIEGO_SECO', meta: 5, corto: 'Riego urgente', desc: 'Riega 5 plantas con suelo agrietado.' }
                 ]
             },
             {
@@ -789,10 +793,10 @@ const JUEGOS = {
                 titulo: 'El gran jardín',
                 tiempo: 170,
                 err2: 2, err3: 0,
-                novedad: 'Misión final del biohuerto: cultiva y protege todas las parcelas.',
+                novedad: 'Mantén el huerto productivo con tres cargas de agua por turno.',
                 retos: [
                     { clave: 'FLORES', meta: 14, corto: 'Floración', desc: 'Consigue 14 plantas en flor' },
-                    { clave: 'RIEGO', meta: 12, corto: 'Riego', desc: 'Aplica 12 riegos oportunos' }
+                    { clave: 'RIEGO_SECO', meta: 9, corto: 'Riego urgente', desc: 'Riega 9 plantas con suelo agrietado.' }
                 ]
             },
             {
@@ -912,40 +916,40 @@ function obtenerEscalaMINEDU(nota) {
 function obtenerCriteriosNivel(defNivel) {
     const tiempo3 = Math.round(defNivel.tiempo * 0.6);
     return [
-        'Nivel 1: Completar todos los retos de la misión',
-        `Nivel 2: Máximo ${defNivel.err2} ${defNivel.err2 === 1 ? 'error' : 'errores'}`,
-        `Nivel 3: ${defNivel.err3 === 0 ? 'Sin errores' : `Máx. ${defNivel.err3} error`} y en menos de ${formatearTiempo(tiempo3)}`
+        '1 Estrella: Completar todos los retos de la misión',
+        `2 Estrellas: Máximo ${defNivel.err2} ${defNivel.err2 === 1 ? 'error' : 'errores'}`,
+        `3 Estrellas: ${defNivel.err3 === 0 ? 'Sin errores' : `Máx. ${defNivel.err3} error`} y en menos de ${formatearTiempo(tiempo3)}`
     ];
 }
 
 // Medallas disponibles (14 en total con id vector)
 const CATALOGO_MEDALLAS = [
     { id: 'PRIMERA_MISION', nombre: 'Primera Misión', desc: 'Supera con éxito tu primer nivel.', color: '#23786A', iconoId: 'meta' },
-    { id: 'EXPLORADOR', nombre: 'Explorador', desc: 'Participa en los 4 minijuegos ambientales.', color: '#7C4DFF', iconoId: 'brujula' },
+    { id: 'EXPLORADOR', nombre: 'Explorador', desc: 'Juega 4 misiones ambientales diferentes.', color: '#7C4DFF', iconoId: 'brujula' },
     { id: 'TRES_ESTRELLAS', nombre: 'Desempeño Óptimo', desc: 'Alcanza 3 estrellas en cualquier nivel.', color: '#FFB300', iconoId: 'estrella' },
-    { id: 'COMBO', nombre: 'Máxima Precisión', desc: 'Alcanza un combo consecutivo de 5x.', color: '#F2A93B', iconoId: 'fuego' },
+    { id: 'COMBO', nombre: 'Máxima Precisión', desc: 'Encadena 5 aciertos en una partida.', color: '#F2A93B', iconoId: 'fuego' },
     { id: 'PERFECTO', nombre: 'Ronda Impecable', desc: 'Supera un nivel sin cometer ningún error.', color: '#2E9455', iconoId: 'destello' },
     { id: 'SABIO', nombre: 'Conocedor Ambiental', desc: 'Responde correctamente 5 preguntas de desafío.', color: '#3C8DC5', iconoId: 'libro' },
     { id: 'RECICLADOR', nombre: 'Reciclador Ejemplar', desc: 'Supera los 12 niveles de Limpieza Monstruosa.', color: '#23786A', iconoId: 'reciclaje' },
     { id: 'GUARDIAN', nombre: 'Protector del Agua', desc: 'Supera los 12 niveles de Guardián del Agua.', color: '#2E80A8', iconoId: 'agua' },
     { id: 'CAZAVATIOS', nombre: 'Eficiencia Eléctrica', desc: 'Supera los 12 niveles de Apaga y Ahorra.', color: '#DFA855', iconoId: 'energia' },
     { id: 'MANO_VERDE', nombre: 'Cuidador Botánico', desc: 'Supera los 12 niveles de Sembradores del Verde.', color: '#4E9A45', iconoId: 'planta' },
-    { id: 'CIEN_LITROS', nombre: '100 Litros Preservados', desc: 'Acumula un ahorro hídrico de 100 litros.', color: '#2479A8', iconoId: 'gota' },
+    { id: 'CIEN_LITROS', nombre: '100 Litros Preservados', desc: 'Ahorra 100 litros en Guardián del Agua.', color: '#2479A8', iconoId: 'gota' },
     { id: 'CONSTANTE', nombre: 'Constancia Escolar', desc: 'Completa 20 partidas registradas.', color: '#C0453F', iconoId: 'medalla' },
     { id: 'COLECCIONISTA', nombre: 'Gran Coleccionista', desc: 'Acumula 75 estrellas en tu perfil.', color: '#E0A800', iconoId: 'estrellas' },
-    { id: 'ECO_HEROE', nombre: 'Eco-Líder Regional', desc: 'Supera los 48 niveles de la suite completa.', color: '#FF7043', iconoId: 'corona' }
+    { id: 'ECO_HEROE', nombre: 'Eco-Líder Regional', desc: 'Supera todos los niveles del juego.', color: '#FF7043', iconoId: 'corona' }
 ];
 
 // Accesorios de personalización
 const CATALOGO_ACCESORIOS = [
     { id: 'NINGUNO', nombre: 'Estándar', precio: 0, iconoId: 'persona' },
     { id: 'GORRA', nombre: 'Gorra deportiva roja', precio: 80, iconoId: 'gorra' },
-    { id: 'LENTES', nombre: 'Lentes de protección solar', precio: 120, iconoId: 'lentes' },
-    { id: 'AUDIFONOS', nombre: 'Audífonos de diadema', precio: 160, iconoId: 'audifonos' },
-    { id: 'SOMBRERO', nombre: 'Sombrero de ala ancha', precio: 220, iconoId: 'sombrero' },
-    { id: 'CAPA', nombre: 'Capa protectora', precio: 320, iconoId: 'capa' },
-    { id: 'CORONA', nombre: 'Corona de hojas de laurel', precio: 500, iconoId: 'corona' },
-    { id: 'VISERA', nombre: 'Visera atlética', precio: 90, iconoId: 'visera' }
+    { id: 'LENTES', nombre: 'Lentes de protección solar', precio: 200, iconoId: 'lentes' },
+    { id: 'AUDIFONOS', nombre: 'Audífonos de diadema', precio: 360, iconoId: 'audifonos' },
+    { id: 'SOMBRERO', nombre: 'Sombrero de ala ancha', precio: 620, iconoId: 'sombrero' },
+    { id: 'CAPA', nombre: 'Capa protectora', precio: 1100, iconoId: 'capa' },
+    { id: 'CORONA', nombre: 'Corona de hojas de laurel', precio: 2000, iconoId: 'corona' },
+    { id: 'VISERA', nombre: 'Visera atlética', precio: 120, iconoId: 'visera' }
 ];
 
 const COLORES_POLO = [
