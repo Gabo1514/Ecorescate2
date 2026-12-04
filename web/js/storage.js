@@ -974,14 +974,14 @@ class GestorAlmacenamiento {
                     }
                     return evaluacion;
                 }),
-                filtros: true
+                filtros: false
             },
             {
                 nombre: 'Avance e impacto',
                 titulo: 'Avance e impacto ambiental por estudiante',
                 subtitulo: detalle,
                 filas: filas.map(fila => [...fila.slice(0, 4), ...fila.slice(8)]),
-                filtros: true
+                filtros: false
             }
         ]);
         this.descargar(archivo, `ecorescate_resumen_alumnos_${fecha.slice(0, 10)}.xlsx`);
