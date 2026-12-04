@@ -54,13 +54,15 @@ function crearLibroExcel(hojas) {
         : `<c r="${ref}" s="${estilo}" t="inlineStr"><is><t xml:space="preserve">${escape(valor ?? '')}</t></is></c>`;
 
     for (const [i, { titulo, subtitulo, filas, filtros }] of hojas.entries()) {
+        const columnaNombre = filas[0].findIndex(texto => texto === "Estudiante" || texto === "Nombre completo");
         const ultimaColumna = letra(filas[0].length - 1);
-        const anchos = filas[0].map((texto, c) => Math.min(44, Math.max(13, texto.length + 3,
+        const anchos = filas[0].map((texto, c) => c === columnaNombre ? 42 : Math.min(44, Math.max(13, texto.length + 3,
             ...filas.slice(1, 200).map(fila => String(fila[c] ?? '').length + 2))));
         const columnas = anchos.map((ancho, n) => `<col min="${n + 1}" max="${n + 1}" width="${ancho}" customWidth="1"/>`).join('');
         const datos = filas.map((fila, n) => {
             const r = n + 4;
-            const altura = n === 0 ? ' ht="34" customHeight="1"' : '';
+            const nombreLargo = String(fila[columnaNombre] ?? '').length > 32;
+            const altura = n === 0 || nombreLargo ? ' ht="34" customHeight="1"' : '';
             const estiloFila = n === 0 ? 3 : n % 2 ? 4 : 5;
             return `<row r="${r}"${altura}>${fila.map((valor, c) => celda(valor, `${letra(c)}${r}`, estiloFila)).join('')}</row>`;
         }).join('');
