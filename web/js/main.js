@@ -986,7 +986,7 @@ class AppEcoRescate {
             const sellos = Object.values(a.avanceMisiones).filter(m => m.niveles > 0).length;
 
             tr.innerHTML = `
-                <td class="tabla-detalle" style="font-weight: 800; font-family: monospace; color: #475569;">${AppEcoRescate.textoHTML(a.dni)}</td>
+                <td class="tabla-detalle" style="font-weight: 800; font-family: monospace; color: #475569;">${AppEcoRescate.textoHTML(a.dni || 'Pendiente')}</td>
                 <td>
                     <div class="tabla-estudiante">${AppEcoRescate.textoHTML(a.nombre)}</div>
                     <div class="tabla-partidas"><span class="tabla-aula-movil">${aula} · </span>${a.totalPartidas} partidas</div>
@@ -1111,7 +1111,7 @@ class AppEcoRescate {
         this.cuerpoFichaAlumno.innerHTML = `
             <div class="ficha-resumen">
                 <p><strong>${texto(perfil.grado)}.° ${texto(seccion)} · Primaria</strong>
-                    <span>DNI ${texto(storage.identificador(perfil))}</span></p>
+                    <span>DNI ${texto(storage.dniParaDocente(perfil) || 'pendiente')}</span></p>
                 <p><strong>${totalNiveles} de ${TOTAL_NIVELES_ECO} niveles superados</strong>
                     <span>${totalEstrellas} de ${TOTAL_ESTRELLAS_ECO} estrellas</span></p>
             </div>

@@ -78,6 +78,12 @@ class GestorAlmacenamiento {
         return /^\d{8}$/.test(id) ? id : '';
     }
 
+    dniParaDocente(perfil) {
+        return this.esSesionDocente() && /^\d{8}$/.test(perfil?.dni || perfil?.codigo || '')
+            ? perfil.dni || perfil.codigo
+            : '';
+    }
+
     perfilValido(perfil) {
         return Boolean(this.identificador(perfil) && !perfil.datoReferencia);
     }
@@ -298,7 +304,10 @@ class GestorAlmacenamiento {
         const token = this.sesionDocente?.token;
         const filas = await this.solicitarNube('eco_listar_alumnos', {}, token);
         if (this.sesionDocente?.token !== token) return;
-        this.alumnosNube = Object.fromEntries(filas.map(f => [this.crearClave({ codigoNube: f.id }), this.perfilDesdeNube(f)]));
+        this.alumnosNube = Object.fromEntries(filas.map(f => [
+            this.crearClave({ codigoNube: f.id }),
+            { ...this.perfilDesdeNube(f), dni: /^\d{8}$/.test(f.dni || '') ? f.dni : '' }
+        ]));
     }
 
     async cambiarEvaluacionNube(perfil, datos) {
@@ -779,7 +788,7 @@ class GestorAlmacenamiento {
 
         for (const [k, p] of Object.entries(this.perfilesDocente())) {
             if (!this.perfilValido(p) || Boolean(p.archivado) !== archivados) continue;
-            const dni = this.identificador(p);
+            const dni = this.dniParaDocente(p);
             const nombre = p.nombre || 'Alumno';
             const grado = p.grado || 1;
             const seccion = p.seccion || 'A';
