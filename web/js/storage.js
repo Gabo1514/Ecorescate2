@@ -899,13 +899,14 @@ class GestorAlmacenamiento {
 
     filasResumen(alumnos) {
         return [
-            ['DNI', 'Nombre completo', 'Grado', 'Sección', 'Niveles superados', 'Estrellas', 'Medallas',
-                'Residuos (kg)', 'Agua (L)', 'Energía (kWh)', 'Área verde (m²)', 'Residuos en Paracas', 'Rutas de polinización', 'Partidas', 'Preguntas acertadas',
-                'Última partida (Lima)', 'Nota vigente (1 a 20)', 'Origen', 'Nivel de logro', 'Observación'],
-            ...alumnos.map(a => [a.dni, a.nombre, a.grado, a.seccion, a.totalNiveles, a.totalEstrellas, a.medallas,
-                a.impacto.LIMPIEZA, a.impacto.AGUA, a.impacto.ENERGIA, a.impacto.VERDE, a.impacto.MAREA, a.impacto.POLEN, a.totalPartidas, a.preguntasAcertadas,
-                a.ultimaPartida, a.calificacion, a.esDocente ? 'Docente' : a.calificacion === null ? '' : 'Juego',
-                a.calificacion === null ? '' : `${a.escala.literal} - ${a.escala.descripcion}`, a.observacionDocente])
+            ['DNI', 'Estudiante', 'Grado', 'Sección', 'Nota /20', 'Origen', 'Logro', 'Observación',
+                'Niveles', 'Estrellas', 'Medallas', 'Partidas', 'Desafíos acertados', 'Última partida (Lima)',
+                'Residuos (kg)', 'Agua (L)', 'Luz (kWh)', 'Huerto (m²)', 'Residuos en Paracas', 'Rutas de polinización'],
+            ...alumnos.map(a => [a.dni, a.nombre, a.grado, a.seccion, a.calificacion,
+                a.esDocente ? 'Docente' : a.calificacion === null ? '' : 'Juego',
+                a.calificacion === null ? '' : `${a.escala.literal} - ${a.escala.descripcion}`, a.observacionDocente,
+                a.totalNiveles, a.totalEstrellas, a.medallas, a.totalPartidas, a.preguntasAcertadas, a.ultimaPartida,
+                a.impacto.LIMPIEZA, a.impacto.AGUA, a.impacto.ENERGIA, a.impacto.VERDE, a.impacto.MAREA, a.impacto.POLEN])
         ];
     }
 
