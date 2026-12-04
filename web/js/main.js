@@ -238,6 +238,13 @@ class AppEcoRescate {
             this.ingresarAlAula();
         });
         document.getElementById('btnActualizarAula').addEventListener('click', () => this.actualizarAulaNube());
+        document.getElementById('btnAgregarAlumno').addEventListener('click', () => this.abrirGestionAlumno());
+        document.getElementById('btnCancelarGestionAlumno').addEventListener('click', () => this.cerrarModal(document.getElementById('dialogoGestionAlumno')));
+        const gestion = document.getElementById('formGestionAlumno');
+        gestion.addEventListener('submit', event => {
+            event.preventDefault();
+            this.guardarGestionAlumno(gestion);
+        });
         document.getElementById('btnReintentarNube').addEventListener('click', () => storage.sincronizarAlumno());
 
         document.getElementById('formRegistroEstudiante').addEventListener('submit', (e) => {
@@ -684,6 +691,8 @@ class AppEcoRescate {
 
     async salirPanelDocente() {
         const cierre = window.storageEco.cerrarSesionDocente();
+        this.cerrarModal(document.getElementById('dialogoGestionAlumno'));
+        document.getElementById('formGestionAlumno').reset();
         this.cerrarModal(this.modalFichaAlumno);
         this.cuerpoFichaAlumno.replaceChildren();
         this.cuerpoTablaDocente.replaceChildren();
@@ -915,7 +924,54 @@ class AppEcoRescate {
         document.getElementById('mapaTitulo').focus({ preventScroll: true });
     }
 
-    async actualizarAulaNube() {
+    abrirGestionAlumno(perfil) {
+        const storage = window.storageEco;
+        if (!storage.esSesionDocente() || storage.usaDocenteLocal() || perfil?.archivado) return;
+        const dialogo = document.getElementById('dialogoGestionAlumno');
+        const form = document.getElementById('formGestionAlumno');
+        form.reset();
+        form.dataset.alumno = perfil?.codigoNube || '';
+        document.getElementById('tituloGestionAlumno').textContent = perfil ? 'Editar datos del alumno' : 'Agregar alumno';
+        form.elements.dni.value = storage.dniParaDocente(perfil);
+        form.elements.nombre.value = perfil?.nombre || '';
+        form.elements.nombre.maxLength = Math.max(25, form.elements.nombre.value.length);
+        form.elements.grado.value = perfil?.grado || '';
+        form.elements.seccion.value = perfil?.seccion || '';
+        document.getElementById('estadoGestionAlumno').textContent = '';
+        if (!dialogo.open) dialogo.showModal();
+    }
+
+    async guardarGestionAlumno(form) {
+        const estado = document.getElementById('estadoGestionAlumno');
+        const boton = form.querySelector('[type="submit"]');
+        if (boton.disabled) return;
+        boton.disabled = true;
+        estado.dataset.estado = 'cargando';
+        estado.textContent = 'Guardando…';
+        try {
+            if (!await this.confirmarSesionDocente()) return;
+            const alumno = form.dataset.alumno || null;
+            const guardado = await window.storageEco.guardarAlumnoDocente({
+                alumno,
+                dni: form.elements.dni.value.trim(),
+                nombre: form.elements.nombre.value.trim().replace(/\s+/g, ' '),
+                grado: Number(form.elements.grado.value),
+                seccion: form.elements.seccion.value
+            });
+            if (!guardado) return;
+            this.cerrarModal(document.getElementById('dialogoGestionAlumno'));
+            form.reset();
+            this.cerrarModal(this.modalFichaAlumno);
+            await this.actualizarAulaNube(alumno ? 'Datos actualizados.' : 'Alumno agregado.');
+        } catch (error) {
+            estado.dataset.estado = 'error';
+            estado.textContent = error.message;
+        } finally {
+            boton.disabled = false;
+        }
+    }
+
+    async actualizarAulaNube(mensaje = 'Aula actualizada.') {
         const storage = window.storageEco;
         const boton = document.getElementById('btnActualizarAula');
         const estado = document.getElementById('estadoAulaNube');
@@ -925,7 +981,7 @@ class AppEcoRescate {
         try {
             await storage.leerAlumnosNube();
             this.renderizarPanelDocente();
-            estado.textContent = 'Aula actualizada.';
+            estado.textContent = mensaje;
         } catch (error) {
             estado.textContent = error.message;
         } finally {
@@ -1171,7 +1227,8 @@ class AppEcoRescate {
             <details class="ficha-medallas-grupo"><summary>Medallas (${medallas.length}/${CATALOGO_MEDALLAS.length})</summary>
                 ${medallas.length ? `<ul class="ficha-medallas">${medallas.map(m => `<li>${texto(m.nombre)}</li>`).join('')}</ul>` : '<p>Aún no tiene medallas.</p>'}
             </details>
-            <button type="button" id="btnArchivarAlumno" class="btn-tabla-ver">${perfil.archivado ? 'Restaurar perfil' : 'Archivar perfil'}</button>
+            ${perfil.codigoNube && !perfil.archivado ? '<button type="button" id="btnEditarAlumno" class="btn-tabla-ver">Editar datos</button>' : ''}
+            <button type="button" id="btnArchivarAlumno" class="btn-tabla-ver">${perfil.archivado ? 'Restaurar perfil' : 'Retirar del aula'}</button>
         `;
 
         const form = this.cuerpoFichaAlumno.querySelector('#formEvaluacionDocente');
@@ -1209,7 +1266,11 @@ class AppEcoRescate {
             }
         });
 
+        this.cuerpoFichaAlumno.querySelector('#btnEditarAlumno')?.addEventListener('click', () => this.abrirGestionAlumno(perfil));
         this.cuerpoFichaAlumno.querySelector('#btnArchivarAlumno').addEventListener('click', async () => {
+            if (perfil.codigoNube && !perfil.archivado && !window.confirm(
+                'El perfil saldrá del listado activo. Podrás restaurarlo desde la lista de archivados.'
+            )) return;
             if (!await this.confirmarSesionDocente()) return;
             if (await storage.archivarPerfil(clave, !perfil.archivado)) {
                 this.cerrarModal(this.modalFichaAlumno);

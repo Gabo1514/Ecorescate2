@@ -172,7 +172,7 @@ class GestorAlmacenamiento {
         });
         const valor = await respuesta.json();
         if (!respuesta.ok) {
-            if (['eco_entrar_alumno', 'eco_registrar_alumno'].includes(funcion) && valor?.code === '22023' && typeof valor.message === 'string') {
+            if (['eco_entrar_alumno', 'eco_registrar_alumno', 'eco_docente_guardar_alumno'].includes(funcion) && valor?.code === '22023' && typeof valor.message === 'string') {
                 throw new Error(valor.message);
             }
             throw new Error(valor?.code === '40001'
@@ -308,6 +308,12 @@ class GestorAlmacenamiento {
             this.crearClave({ codigoNube: f.id }),
             { ...this.perfilDesdeNube(f), dni: /^\d{8}$/.test(f.dni || '') ? f.dni : '' }
         ]));
+    }
+
+    async guardarAlumnoDocente(datos) {
+        if (!this.esSesionDocente() || this.usaDocenteLocal()) return false;
+        await this.solicitarNube('eco_docente_guardar_alumno', datos, this.sesionDocente.token);
+        return true;
     }
 
     async cambiarEvaluacionNube(perfil, datos) {

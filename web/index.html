@@ -318,6 +318,7 @@
                 <h3 id="tituloAulaNube">Partidas del aula</h3>
                 <p>Los estudiantes se registran con su DNI, nombre, grado y sección.</p>
                 <p id="estadoAulaNube" role="status"></p>
+                <button type="button" class="boton-navegacion" id="btnAgregarAlumno">Agregar alumno</button>
                 <button type="button" class="boton-navegacion" id="btnActualizarAula">Actualizar partidas del aula</button>
             </section>
             <div class="opciones-filtro-docente">
@@ -667,6 +668,38 @@
         </div>
     </dialog>
 
+    <dialog id="dialogoGestionAlumno" class="dialogo-practica" aria-labelledby="tituloGestionAlumno">
+        <header class="dialogo-practica-cabecera">
+            <h2 id="tituloGestionAlumno">Agregar alumno</h2>
+            <button type="button" class="boton-navegacion" id="btnCancelarGestionAlumno">Cancelar</button>
+        </header>
+        <form id="formGestionAlumno" class="acceso-aula">
+            <div class="acceso-campo">
+                <label for="gestionDni">DNI</label>
+                <input id="gestionDni" name="dni" type="text" inputmode="numeric" pattern="[0-9]{8}" maxlength="8" required>
+            </div>
+            <div class="acceso-campo">
+                <label for="gestionNombre">Nombre y apellido</label>
+                <input id="gestionNombre" name="nombre" maxlength="25" aria-describedby="ayudaGestionNombre" required>
+                <small id="ayudaGestionNombre">Escribe al menos un nombre y un apellido. Máximo 25 caracteres.</small>
+            </div>
+            <div class="acceso-grupo">
+                <div class="acceso-campo">
+                    <label for="gestionGrado">Grado</label>
+                    <select id="gestionGrado" name="grado" required><option value="">Elige</option><option value="1">1.°</option><option value="2">2.°</option><option value="3">3.°</option><option value="4">4.°</option><option value="5">5.°</option><option value="6">6.°</option></select>
+                </div>
+                <div class="acceso-campo">
+                    <label for="gestionSeccion">Sección</label>
+                    <select id="gestionSeccion" name="seccion" required><option value="">Elige</option>
+                        <option>A</option><option>B</option><option>C</option><option>D</option><option value="UNICA">Única</option>
+                    </select>
+                </div>
+            </div>
+            <p id="estadoGestionAlumno" class="acceso-mensaje" role="status"></p>
+            <button class="boton-navegacion acceso-entrar" type="submit">Guardar alumno</button>
+        </form>
+    </dialog>
+
     <!-- Modal 6: Ficha Pedagógica del Alumno (Para el Docente) -->
     <div class="modal-overlay" id="modalFichaAlumno">
         <div class="modal-caja" style="max-width: 640px; width: 95%;">
@@ -685,7 +718,7 @@
     <script src="js/catalogoNiveles.js?v=19"></script>
     <script src="js/catalogoExpediciones.js?v=18"></script>
     <script src="js/reporteExcel.js?v=18"></script>
-    <script src="js/storage.js?v=35"></script>
+    <script src="js/storage.js?v=36"></script>
     <script src="js/MinijuegoBase.js?v=18"></script>
     <script src="js/LimpiezaMonstruosa.js?v=20"></script>
     <script src="js/GuardianAgua.js?v=16"></script>
@@ -693,7 +726,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=33"></script>
+    <script src="js/main.js?v=34"></script>
 </body>
 
 </html>
