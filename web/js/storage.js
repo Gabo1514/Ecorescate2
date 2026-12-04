@@ -954,6 +954,19 @@ class GestorAlmacenamiento {
         this.descargar(archivo, `ecorescate_reporte_docente_${fecha.slice(0, 10)}.xlsx`);
     }
 
+    exportarResumenExcel({ alumnos }) {
+        if (!this.esSesionDocente()) return;
+        const fecha = this.fechaLima();
+        const archivo = crearLibroExcel([{
+            nombre: 'Alumnos',
+            titulo: 'EcoRescate | Resumen de alumnos',
+            subtitulo: `Corte: ${fecha} (Lima) · ${alumnos.length} estudiantes según los filtros del panel`,
+            filas: this.filasResumen(this.ordenarAlumnosReporte(alumnos)),
+            filtros: true
+        }]);
+        this.descargar(archivo, `ecorescate_resumen_alumnos_${fecha.slice(0, 10)}.xlsx`);
+    }
+
     exportarCSV({ alumnos }) {
         if (!this.esSesionDocente()) return;
         const campoCSV = valor => {

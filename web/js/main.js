@@ -259,6 +259,9 @@ class AppEcoRescate {
                 this.exportarReporte('Excel');
             });
         }
+        document.getElementById('btnDescargarResumenExcel').addEventListener('click', () => {
+            this.exportarReporte('ResumenExcel');
+        });
         const btnDescargarCSV = document.getElementById('btnDescargarCSV');
         if (btnDescargarCSV) {
             btnDescargarCSV.addEventListener('click', () => {
