@@ -166,7 +166,7 @@ class GestorAlmacenamiento {
         });
         const valor = await respuesta.json();
         if (!respuesta.ok) {
-            if (funcion === 'eco_entrar_alumno' && valor?.code === '22023' && typeof valor.message === 'string') {
+            if (['eco_entrar_alumno', 'eco_registrar_alumno'].includes(funcion) && valor?.code === '22023' && typeof valor.message === 'string') {
                 throw new Error(valor.message);
             }
             throw new Error(valor?.code === '40001'
@@ -216,6 +216,25 @@ class GestorAlmacenamiento {
     async abrirAlumnoNube(codigo, identidad) {
         const ficha = await this.solicitarNube('eco_entrar_alumno', { codigo, ...identidad });
         if (!ficha) throw new Error('El código no corresponde a un perfil activo.');
+        this.activarAlumnoNube(codigo, ficha);
+    }
+
+    async registrarAlumnoNube(identidad) {
+        const claveDispositivo = 'eco_acceso_dispositivo';
+        let llave = localStorage.getItem(claveDispositivo);
+        if (!llave) {
+            llave = crypto.randomUUID();
+            localStorage.setItem(claveDispositivo, llave);
+        }
+        const origen = new TextEncoder().encode(llave + ':' + identidad.dni);
+        const hash = await crypto.subtle.digest('SHA-256', origen);
+        const hex = Array.from(new Uint8Array(hash), byte => byte.toString(16).padStart(2, '0')).join('');
+        const dispositivo = [hex.slice(0, 8), hex.slice(8, 12), hex.slice(12, 16), hex.slice(16, 20), hex.slice(20, 32)].join('-');
+        const ficha = await this.solicitarNube('eco_registrar_alumno', { ...identidad, dispositivo });
+        this.activarAlumnoNube(dispositivo, ficha);
+    }
+
+    activarAlumnoNube(codigo, ficha) {
         const perfil = this.perfilDesdeNube(ficha);
         const clave = this.crearClave(perfil);
         this.cerrarSesionEstudiante();

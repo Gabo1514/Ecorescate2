@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Operación EcoRescate - Videojuego Educativo Ambiental</title>
-    <link rel="stylesheet" href="css/styles.css?v=26">
+    <link rel="stylesheet" href="css/styles.css?v=27">
 </head>
 
 <body>
@@ -321,7 +321,7 @@
 
             <section class="seccion-docente" id="gestionAulaNube" aria-labelledby="tituloAulaNube" hidden>
                 <h3 id="tituloAulaNube">Accesos del aula</h3>
-                <p>Crea un código individual por estudiante y escribe su nombre tal como lo ingresará. Para la presentación puedes usar datos ficticios.</p>
+                <p>Crea un enlace personal por estudiante y registra el nombre que usará al entrar. Para la presentación puedes usar datos ficticios.</p>
                 <form id="formAltaAula" class="barra-filtros-docente">
                     <div class="filtro-item"><label for="aliasAlumnoNube">Nombre o alias</label><input id="aliasAlumnoNube" class="input-eco" minlength="2" maxlength="50" required></div>
                     <div class="filtro-item"><label for="gradoAlumnoNube">Grado</label><input id="gradoAlumnoNube" class="input-eco" type="number" min="1" max="6" value="5" required></div>
@@ -330,8 +330,8 @@
                     <button class="boton-navegacion" type="submit">Crear acceso</button>
                 </form>
                 <p id="estadoAulaNube" role="status"></p>
-                <label id="salidaCodigoAula" hidden>Comparte este código solo con su estudiante
-                    <input class="input-eco" id="codigoAulaGenerado" readonly>
+                <label id="salidaEnlaceAula" hidden>Copia este enlace y compártelo en privado con el estudiante
+                    <input class="input-eco" id="enlaceAulaGenerado" readonly>
                 </label>
                 <button type="button" class="boton-navegacion" id="btnActualizarAula">Actualizar partidas del aula</button>
             </section>
@@ -362,7 +362,7 @@
                     <table class="tabla-docente" id="tablaDocenteAlumnos">
                         <thead>
                             <tr>
-                                <th class="tabla-detalle">DNI / Código</th>
+                                <th class="tabla-detalle">DNI / Acceso</th>
                                 <th>Estudiante</th>
                                 <th class="tabla-detalle">Aula</th>
                                 <th class="tabla-detalle" title="Un sello por superar un nivel de una misión">Sellos</th>
@@ -431,7 +431,7 @@
                     <div class="acceso-bienvenida">
                         <div class="acceso-bienvenida-texto">
                             <h3>¡Hola, Eco-Héroe!</h3>
-                            <p id="instruccionAccesoEstudiante">¿Listo para una misión en Ica?</p>
+                            <p id="instruccionAccesoEstudiante">¿Listo para una misión en Ica? Completa tus datos para guardar tu avance.</p>
                         </div>
                     </div>
 
@@ -441,10 +441,10 @@
                         <span class="acceso-practica-flecha" aria-hidden="true">→</span>
                     </button>
 
-                    <form id="formCodigoAula" class="acceso-aula" aria-labelledby="tituloAccesoAula" hidden>
+                    <form id="formAccesoAula" class="acceso-aula" aria-labelledby="tituloAccesoAula" hidden>
                         <div class="acceso-aula-titulo">
                             <h4 id="tituloAccesoAula">Juega con tu aula</h4>
-                            <p>Usa los datos que diste a tu docente.</p>
+                            <p>Escribe tu DNI y tu nombre completo.</p>
                         </div>
                         <div class="acceso-campo">
                             <label for="dniAulaEstudiante">Tu DNI <small>· 8 números</small></label>
@@ -473,17 +473,7 @@
                                 </select>
                             </div>
                         </div>
-                        <div class="acceso-campo">
-                            <label for="codigoAulaEstudiante">Tu código del aula</label>
-                            <div class="acceso-codigo">
-                                <input type="password" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false"
-                                    maxlength="36" placeholder="Pega tu código" aria-describedby="ayudaCodigoAula" required>
-                                <button type="button" id="btnVerCodigoAula" class="boton-navegacion"
-                                    aria-controls="codigoAulaEstudiante" aria-label="Mostrar código">Ver</button>
-                            </div>
-                            <small id="ayudaCodigoAula">Tu docente te da este código.</small>
-                        </div>
-                        <p id="mensajeCodigoAula" class="acceso-mensaje" role="status"></p>
+                        <p id="mensajeAccesoAula" class="acceso-mensaje" role="status"></p>
                         <button class="boton-navegacion acceso-entrar" type="submit">Entrar al aula <span aria-hidden="true">→</span></button>
                     </form>
                     <div id="registroEstudianteLocal" hidden>
@@ -704,7 +694,7 @@
     <script src="js/catalogoNiveles.js?v=19"></script>
     <script src="js/catalogoExpediciones.js?v=18"></script>
     <script src="js/reporteExcel.js?v=16"></script>
-    <script src="js/storage.js?v=25"></script>
+    <script src="js/storage.js?v=28.25"></script>
     <script src="js/MinijuegoBase.js?v=18"></script>
     <script src="js/LimpiezaMonstruosa.js?v=20"></script>
     <script src="js/GuardianAgua.js?v=16"></script>
@@ -712,7 +702,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=26"></script>
+    <script src="js/main.js?v=28"></script>
 </body>
 
 </html>

@@ -30,6 +30,18 @@ class AppEcoRescate {
 
     abrirRuta() {
         const ruta = window.location.hash;
+        const invitacion = /^#aula=([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})$/i.exec(ruta);
+        if (invitacion && !window.storageEco.usaDocenteLocal()) {
+            history.replaceState(history.state, '', window.location.pathname + window.location.search);
+            this.invitacionAula = invitacion[1].toLowerCase();
+            document.getElementById('formAccesoAula').hidden = false;
+            document.getElementById('mensajeAccesoAula').textContent = '';
+            document.getElementById('instruccionAccesoEstudiante').textContent =
+                '¡Ya tienes tu invitación! Completa tus datos para entrar.';
+            this.abrirModalRegistro('ESTUDIANTE');
+            document.getElementById('dniAulaEstudiante').focus();
+            return;
+        }
         if (ruta === '#tienda') this.abrirTienda();
         const juego = /^#juego-([A-Z]+)$/i.exec(ruta)?.[1].toUpperCase();
         if (juego && Object.hasOwn(JUEGOS, juego)) this.lanzarNivel(juego, 1);
@@ -208,20 +220,16 @@ class AppEcoRescate {
         // Formulario de registro/login de estudiante
         const storage = window.storageEco;
         const mostrarNube = !storage.usaDocenteLocal();
-        const formAula = document.getElementById('formCodigoAula');
+        const formAula = document.getElementById('formAccesoAula');
         formAula.hidden = !mostrarNube;
         document.getElementById('registroEstudianteLocal').hidden = mostrarNube;
         if (!mostrarNube) document.getElementById('instruccionAccesoEstudiante').textContent =
             'Estás en el modo local de demostración. Usa un perfil de prueba de este navegador.';
         const dniAula = document.getElementById('dniAulaEstudiante');
         dniAula.addEventListener('input', () => { dniAula.value = dniAula.value.replace(/\D/g, '').slice(0, 8); });
-        document.getElementById('btnVerCodigoAula').addEventListener('click', () => {
-            const codigo = document.getElementById('codigoAulaEstudiante');
-            this.mostrarCodigoAula(codigo.type === 'password');
-        });
         formAula.addEventListener('submit', event => {
             event.preventDefault();
-            this.ingresarConCodigoAula();
+            this.ingresarAlAula();
         });
         document.getElementById('formAltaAula').addEventListener('submit', event => {
             event.preventDefault();
@@ -436,7 +444,6 @@ class AppEcoRescate {
     }
 
     activarTabLogin(tab = 'ESTUDIANTE') {
-        this.mostrarCodigoAula(false);
         const esEst = tab === 'ESTUDIANTE';
         if (this.tabBtnEstudiante) this.tabBtnEstudiante.classList.toggle('activo', esEst);
         if (this.tabBtnDocente) this.tabBtnDocente.classList.toggle('activo', !esEst);
@@ -524,30 +531,15 @@ class AppEcoRescate {
         this.modalRegistro.classList.add('activo');
     }
 
-    mostrarCodigoAula(visible) {
-        const campo = document.getElementById('codigoAulaEstudiante');
-        const boton = document.getElementById('btnVerCodigoAula');
-        campo.type = visible ? 'text' : 'password';
-        boton.textContent = visible ? 'Ocultar' : 'Ver';
-        boton.setAttribute('aria-label', visible ? 'Ocultar código' : 'Mostrar código');
-    }
-
-    async ingresarConCodigoAula() {
+    async ingresarAlAula() {
         const storage = window.storageEco;
-        const campo = document.getElementById('codigoAulaEstudiante');
-        const estado = document.getElementById('mensajeCodigoAula');
-        const boton = document.querySelector('#formCodigoAula [type="submit"]');
-        const codigo = campo.value.trim().toLowerCase();
-        if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(codigo)) {
-            estado.dataset.estado = 'error';
-            estado.textContent = 'Revisa tu código. Pega todos los caracteres que te dio tu docente.';
-            campo.focus();
-            return;
-        }
+        const estado = document.getElementById('mensajeAccesoAula');
+        const boton = document.querySelector('#formAccesoAula [type="submit"]');
+        const codigo = this.invitacionAula;
         if (boton.disabled) return;
         boton.disabled = true;
         estado.dataset.estado = 'cargando';
-        estado.textContent = 'Estamos buscando tu aula…';
+        estado.textContent = 'Estamos revisando tus datos…';
         try {
             if (!await storage.salirAlumnoNube()) {
                 estado.dataset.estado = 'error';
@@ -561,9 +553,12 @@ class AppEcoRescate {
                 grado: Number(document.getElementById('gradoAulaEstudiante').value),
                 seccion: document.getElementById('seccionAulaEstudiante').value
             };
-            await storage.abrirAlumnoNube(codigo, identidad);
+            if (codigo) await storage.abrirAlumnoNube(codigo, identidad);
+            else await storage.registrarAlumnoNube(identidad);
             boton.form.reset();
-            this.mostrarCodigoAula(false);
+            if (codigo && this.invitacionAula === codigo) this.invitacionAula = null;
+            document.getElementById('instruccionAccesoEstudiante').textContent =
+                '¿Listo para una misión en Ica? Completa tus datos para guardar tu avance.';
             estado.textContent = '';
             this.cerrarModal(this.modalRegistro);
             this.mostrarMenuPrincipal();
@@ -574,7 +569,11 @@ class AppEcoRescate {
             estado.dataset.estado = 'error';
             estado.textContent = error.message.startsWith('Supabase')
                 ? 'No pudimos conectar con tu aula. Revisa tu conexión e intenta de nuevo.'
-                : error.message;
+                : error.message.replace('El código, nombre, grado o sección no corresponde al perfil.',
+                    'Revisa tu nombre, grado y sección. Si están bien, pide ayuda a tu docente.')
+                    .replace('El código no corresponde a un perfil activo.', 'Pide a tu docente un enlace vigente.')
+                    .replace('Ese DNI ya tiene otro código en esta aula. Pide a tu docente el código original.',
+                        'Ya tienes un perfil en esta aula. Usa el enlace que recibiste primero.');
         } finally {
             boton.disabled = false;
         }
@@ -663,8 +662,8 @@ class AppEcoRescate {
         this.cerrarModal(this.modalFichaAlumno);
         this.cuerpoFichaAlumno.replaceChildren();
         this.cuerpoTablaDocente.replaceChildren();
-        document.getElementById('codigoAulaGenerado').value = '';
-        document.getElementById('salidaCodigoAula').hidden = true;
+        document.getElementById('enlaceAulaGenerado').value = '';
+        document.getElementById('salidaEnlaceAula').hidden = true;
         this.mostrarMenuPrincipal();
         await cierre;
     }
@@ -924,8 +923,10 @@ class AppEcoRescate {
                 seccion: document.getElementById('seccionAlumnoNube').value
             });
             if (!window.storageEco.esSesionDocente()) return;
-            document.getElementById('codigoAulaGenerado').value = alta.codigo;
-            document.getElementById('salidaCodigoAula').hidden = false;
+            const enlace = new URL(window.location.pathname, window.location.origin);
+            enlace.hash = 'aula=' + alta.codigo;
+            document.getElementById('enlaceAulaGenerado').value = enlace.href;
+            document.getElementById('salidaEnlaceAula').hidden = false;
             document.getElementById('aliasAlumnoNube').value = '';
             await this.actualizarAulaNube();
         } catch (error) {
