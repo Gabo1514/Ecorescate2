@@ -215,6 +215,10 @@ class AppEcoRescate {
             'Estás en el modo local de demostración. Usa un perfil de prueba de este navegador.';
         const dniAula = document.getElementById('dniAulaEstudiante');
         dniAula.addEventListener('input', () => { dniAula.value = dniAula.value.replace(/\D/g, '').slice(0, 8); });
+        document.getElementById('btnVerCodigoAula').addEventListener('click', () => {
+            const codigo = document.getElementById('codigoAulaEstudiante');
+            this.mostrarCodigoAula(codigo.type === 'password');
+        });
         formAula.addEventListener('submit', event => {
             event.preventDefault();
             this.ingresarConCodigoAula();
@@ -432,6 +436,7 @@ class AppEcoRescate {
     }
 
     activarTabLogin(tab = 'ESTUDIANTE') {
+        this.mostrarCodigoAula(false);
         const esEst = tab === 'ESTUDIANTE';
         if (this.tabBtnEstudiante) this.tabBtnEstudiante.classList.toggle('activo', esEst);
         if (this.tabBtnDocente) this.tabBtnDocente.classList.toggle('activo', !esEst);
@@ -519,22 +524,34 @@ class AppEcoRescate {
         this.modalRegistro.classList.add('activo');
     }
 
+    mostrarCodigoAula(visible) {
+        const campo = document.getElementById('codigoAulaEstudiante');
+        const boton = document.getElementById('btnVerCodigoAula');
+        campo.type = visible ? 'text' : 'password';
+        boton.textContent = visible ? 'Ocultar' : 'Ver';
+        boton.setAttribute('aria-label', visible ? 'Ocultar código' : 'Mostrar código');
+    }
+
     async ingresarConCodigoAula() {
         const storage = window.storageEco;
         const campo = document.getElementById('codigoAulaEstudiante');
         const estado = document.getElementById('mensajeCodigoAula');
-        const boton = document.querySelector('#formCodigoAula button');
+        const boton = document.querySelector('#formCodigoAula [type="submit"]');
         const codigo = campo.value.trim().toLowerCase();
         if (!/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(codigo)) {
-            estado.textContent = 'Pega el código completo que te dio tu docente.';
+            estado.dataset.estado = 'error';
+            estado.textContent = 'Revisa tu código. Pega todos los caracteres que te dio tu docente.';
+            campo.focus();
             return;
         }
         if (boton.disabled) return;
         boton.disabled = true;
-        estado.textContent = 'Buscando tu perfil…';
+        estado.dataset.estado = 'cargando';
+        estado.textContent = 'Estamos buscando tu aula…';
         try {
             if (!await storage.salirAlumnoNube()) {
-                estado.textContent = 'Primero resuelve el guardado pendiente de tu partida.';
+                estado.dataset.estado = 'error';
+                estado.textContent = 'Tu partida anterior todavía se está guardando. Intenta de nuevo después.';
                 return;
             }
             if (storage.esSesionDocente()) await this.salirPanelDocente();
@@ -546,6 +563,7 @@ class AppEcoRescate {
             };
             await storage.abrirAlumnoNube(codigo, identidad);
             boton.form.reset();
+            this.mostrarCodigoAula(false);
             estado.textContent = '';
             this.cerrarModal(this.modalRegistro);
             this.mostrarMenuPrincipal();
@@ -553,7 +571,10 @@ class AppEcoRescate {
             this.misionPendienteRegistro = null;
             if (mision) this.lanzarNivel(mision, 1);
         } catch (error) {
-            estado.textContent = error.message;
+            estado.dataset.estado = 'error';
+            estado.textContent = error.message.startsWith('Supabase')
+                ? 'No pudimos conectar con tu aula. Revisa tu conexión e intenta de nuevo.'
+                : error.message;
         } finally {
             boton.disabled = false;
         }

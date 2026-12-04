@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Operación EcoRescate - Videojuego Educativo Ambiental</title>
-    <link rel="stylesheet" href="css/styles.css?v=23">
+    <link rel="stylesheet" href="css/styles.css?v=26">
 </head>
 
 <body>
@@ -427,39 +427,64 @@
 
             <!-- CONTENIDO TAB 1: ESTUDIANTE -->
             <div id="panelLoginEstudiante" class="panel-login-tab activo">
-                <div class="modal-cuerpo" style="padding: 22px 24px;">
-                    <div style="text-align: center; margin-bottom: 14px;">
-                        <h3 style="font-size: 20px; font-weight: 900; color: var(--color-trazo); margin-bottom: 4px;">
-                            ¡Bienvenido/a, Eco-Héroe!</h3>
-                        <p id="instruccionAccesoEstudiante" style="font-size: 13.5px; color: #64748B; font-weight: 600; line-height: 1.4;">
-                            Completa tus datos tal como figuran en el aula y pega el código que te dio tu docente.
-                        </p>
+                <div class="modal-cuerpo acceso-estudiante">
+                    <div class="acceso-bienvenida">
+                        <div class="acceso-bienvenida-texto">
+                            <h3>¡Hola, Eco-Héroe!</h3>
+                            <p id="instruccionAccesoEstudiante">¿Listo para una misión en Ica?</p>
+                        </div>
                     </div>
 
-                    <button type="button" id="btnPracticaRegistro" class="boton-navegacion entrada-practica">Probar sin registrarme</button>
-                    <form id="formCodigoAula" class="evaluacion-docente" hidden>
-                        <label for="dniAulaEstudiante">DNI (8 cifras)</label>
-                        <input class="input-eco" style="width:100%" type="text" id="dniAulaEstudiante" autocomplete="off"
-                            inputmode="numeric" maxlength="8" pattern="[0-9]{8}" required>
-                        <label for="nombreAulaEstudiante">Nombre y apellido</label>
-                        <input class="input-eco" style="width:100%" type="text" id="nombreAulaEstudiante"
-                            autocomplete="off" minlength="2" maxlength="50" required>
-                        <label for="gradoAulaEstudiante">Grado</label>
-                        <select class="input-eco" id="gradoAulaEstudiante" required>
-                            <option value="">Elige tu grado</option><option value="1">1.° Primaria</option>
-                            <option value="2">2.° Primaria</option><option value="3">3.° Primaria</option>
-                            <option value="4">4.° Primaria</option><option value="5">5.° Primaria</option>
-                            <option value="6">6.° Primaria</option>
-                        </select>
-                        <label for="seccionAulaEstudiante">Sección</label>
-                        <select class="input-eco" id="seccionAulaEstudiante" required>
-                            <option value="">Elige tu sección</option><option>A</option><option>B</option><option>C</option>
-                            <option>D</option><option value="UNICA">Única</option>
-                        </select>
-                        <label for="codigoAulaEstudiante">Código de acceso del aula</label>
-                        <input class="input-eco" type="password" style="width:100%" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false" maxlength="36" required>
-                        <button class="boton-navegacion" type="submit">Entrar al aula</button>
-                        <p id="mensajeCodigoAula" role="status"></p>
+                    <button type="button" id="btnPracticaRegistro" class="boton-navegacion acceso-practica">
+                        <span class="acceso-practica-icono" aria-hidden="true">▶</span>
+                        <span><strong>Probar una misión</strong><small>Sin cuenta y a tu ritmo.</small></span>
+                        <span class="acceso-practica-flecha" aria-hidden="true">→</span>
+                    </button>
+
+                    <form id="formCodigoAula" class="acceso-aula" aria-labelledby="tituloAccesoAula" hidden>
+                        <div class="acceso-aula-titulo">
+                            <h4 id="tituloAccesoAula">Juega con tu aula</h4>
+                            <p>Usa los datos que diste a tu docente.</p>
+                        </div>
+                        <div class="acceso-campo">
+                            <label for="dniAulaEstudiante">Tu DNI <small>· 8 números</small></label>
+                            <input type="text" id="dniAulaEstudiante" autocomplete="off" inputmode="numeric"
+                                maxlength="8" pattern="[0-9]{8}" placeholder="Escribe los 8 números" required>
+                        </div>
+                        <div class="acceso-campo">
+                            <label for="nombreAulaEstudiante">Tu nombre y apellido</label>
+                            <input type="text" id="nombreAulaEstudiante" autocomplete="off" minlength="2"
+                                maxlength="50" placeholder="Ejemplo: Ana Quispe" required>
+                        </div>
+                        <div class="acceso-grupo">
+                            <div class="acceso-campo">
+                                <label for="gradoAulaEstudiante">Tu grado</label>
+                                <select id="gradoAulaEstudiante" required>
+                                    <option value="">Elige</option><option value="1">1.°</option><option value="2">2.°</option>
+                                    <option value="3">3.°</option><option value="4">4.°</option><option value="5">5.°</option>
+                                    <option value="6">6.°</option>
+                                </select>
+                            </div>
+                            <div class="acceso-campo">
+                                <label for="seccionAulaEstudiante">Tu sección</label>
+                                <select id="seccionAulaEstudiante" required>
+                                    <option value="">Elige</option><option>A</option><option>B</option><option>C</option>
+                                    <option>D</option><option value="UNICA">Única</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="acceso-campo">
+                            <label for="codigoAulaEstudiante">Tu código del aula</label>
+                            <div class="acceso-codigo">
+                                <input type="password" id="codigoAulaEstudiante" autocomplete="off" spellcheck="false"
+                                    maxlength="36" placeholder="Pega tu código" aria-describedby="ayudaCodigoAula" required>
+                                <button type="button" id="btnVerCodigoAula" class="boton-navegacion"
+                                    aria-controls="codigoAulaEstudiante" aria-label="Mostrar código">Ver</button>
+                            </div>
+                            <small id="ayudaCodigoAula">Tu docente te da este código.</small>
+                        </div>
+                        <p id="mensajeCodigoAula" class="acceso-mensaje" role="status"></p>
+                        <button class="boton-navegacion acceso-entrar" type="submit">Entrar al aula <span aria-hidden="true">→</span></button>
                     </form>
                     <div id="registroEstudianteLocal" hidden>
                         <!-- Mensaje dinámico de alumno reconocido -->
@@ -687,7 +712,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=25"></script>
+    <script src="js/main.js?v=26"></script>
 </body>
 
 </html>
