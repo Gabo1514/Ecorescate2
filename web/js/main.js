@@ -231,10 +231,6 @@ class AppEcoRescate {
             event.preventDefault();
             this.ingresarAlAula();
         });
-        document.getElementById('formAltaAula').addEventListener('submit', event => {
-            event.preventDefault();
-            this.crearAccesoAula();
-        });
         document.getElementById('btnActualizarAula').addEventListener('click', () => this.actualizarAulaNube());
         document.getElementById('btnReintentarNube').addEventListener('click', () => storage.sincronizarAlumno());
 
@@ -662,8 +658,6 @@ class AppEcoRescate {
         this.cerrarModal(this.modalFichaAlumno);
         this.cuerpoFichaAlumno.replaceChildren();
         this.cuerpoTablaDocente.replaceChildren();
-        document.getElementById('enlaceAulaGenerado').value = '';
-        document.getElementById('salidaEnlaceAula').hidden = true;
         this.mostrarMenuPrincipal();
         await cierre;
     }
@@ -903,32 +897,6 @@ class AppEcoRescate {
             await storage.leerAlumnosNube();
             this.renderizarPanelDocente();
             estado.textContent = 'Aula actualizada.';
-        } catch (error) {
-            estado.textContent = error.message;
-        } finally {
-            boton.disabled = false;
-        }
-    }
-
-    async crearAccesoAula() {
-        const form = document.getElementById('formAltaAula');
-        const boton = form.querySelector('button');
-        const estado = document.getElementById('estadoAulaNube');
-        if (boton.disabled) return;
-        boton.disabled = true;
-        try {
-            const alta = await window.storageEco.crearAlumnoNube({
-                nombre: document.getElementById('aliasAlumnoNube').value.trim(),
-                grado: document.getElementById('gradoAlumnoNube').valueAsNumber,
-                seccion: document.getElementById('seccionAlumnoNube').value
-            });
-            if (!window.storageEco.esSesionDocente()) return;
-            const enlace = new URL(window.location.pathname, window.location.origin);
-            enlace.hash = 'aula=' + alta.codigo;
-            document.getElementById('enlaceAulaGenerado').value = enlace.href;
-            document.getElementById('salidaEnlaceAula').hidden = false;
-            document.getElementById('aliasAlumnoNube').value = '';
-            await this.actualizarAulaNube();
         } catch (error) {
             estado.textContent = error.message;
         } finally {

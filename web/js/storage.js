@@ -301,10 +301,6 @@ class GestorAlmacenamiento {
         this.alumnosNube = Object.fromEntries(filas.map(f => [this.crearClave({ codigoNube: f.id }), this.perfilDesdeNube(f)]));
     }
 
-    async crearAlumnoNube(datos) {
-        return this.solicitarNube('eco_crear_alumno', datos, this.sesionDocente?.token);
-    }
-
     async cambiarEvaluacionNube(perfil, datos) {
         try {
             const ficha = await this.solicitarNube('eco_evaluar_alumno',

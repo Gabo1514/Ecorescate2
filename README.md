@@ -55,7 +55,7 @@ where id = '00000000-0000-0000-0000-000000000000';
 
 ### Aula sincronizada
 
-Aplica en orden `supabase/01-aula-ecorescate.sql`, `supabase/02-identidad-alumno.sql` y `supabase/03-registro-directo.sql` en el editor SQL del proyecto Supabase. Desde la versión web, entra como docente. En **Accesos del aula**, registra un alias, grado y sección para cada estudiante. Guarda el enlace que aparece al crear el acceso y compártelo en privado con su estudiante. Para convertir un código anterior en enlace, agrega al final de la URL del juego el fragmento `#aula=` seguido del código original.
+Aplica en orden `supabase/01-aula-ecorescate.sql`, `supabase/02-identidad-alumno.sql` y `supabase/03-registro-directo.sql` en el editor SQL del proyecto Supabase. Los estudiantes se registran directamente en la web. El docente puede actualizar las partidas desde su panel. Para convertir un código anterior en enlace, agrega al final de la URL del juego el fragmento `#aula=` seguido del código original.
 
 - Con una sola cuenta docente, el registro directo agrega al estudiante a su panel. Los enlaces existentes siguen disponibles para los perfiles creados previamente. Al primer ingreso se vincula el DNI y Supabase rechaza otro nombre para ese mismo número. La base guarda una huella privada del DNI. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
 - El docente usa **Actualizar partidas del aula** y abre la ficha del alumno. La nota, el comentario y el estado archivado se guardan en Supabase.
