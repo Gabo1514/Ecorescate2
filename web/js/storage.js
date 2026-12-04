@@ -891,9 +891,15 @@ class GestorAlmacenamiento {
         };
     }
 
+    ordenarAlumnosReporte(alumnos) {
+        const orden = new Intl.Collator('es-PE', { sensitivity: 'base' });
+        return [...alumnos].sort((a, b) => a.grado - b.grado || orden.compare(a.seccion, b.seccion)
+            || orden.compare(a.nombre, b.nombre) || orden.compare(a.dni, b.dni));
+    }
+
     filasResumen(alumnos) {
         return [
-            ['DNI', 'Apellidos y nombres', 'Grado', 'Sección', 'Niveles superados', 'Estrellas', 'Medallas',
+            ['DNI', 'Nombre completo', 'Grado', 'Sección', 'Niveles superados', 'Estrellas', 'Medallas',
                 'Residuos (kg)', 'Agua (L)', 'Energía (kWh)', 'Área verde (m²)', 'Residuos en Paracas', 'Rutas de polinización', 'Partidas', 'Preguntas acertadas',
                 'Última partida (Lima)', 'Nota vigente (1 a 20)', 'Origen', 'Nivel de logro', 'Observación'],
             ...alumnos.map(a => [a.dni, a.nombre, a.grado, a.seccion, a.totalNiveles, a.totalEstrellas, a.medallas,
@@ -904,16 +910,19 @@ class GestorAlmacenamiento {
     }
 
     filasPartidas(alumnos) {
-        const filas = [['DNI', 'Apellidos y nombres', 'Grado', 'Sección', 'Fecha y hora (Lima)', 'Misión', 'Nivel',
+        const filas = [['DNI', 'Nombre completo', 'Grado', 'Sección', 'Fecha y hora (Lima)', 'Misión', 'Nivel',
             'Resultado', 'Puntaje', 'Estrellas', 'Nota del juego', 'Nivel de logro', 'Precisión (%)', 'Duración (s)',
             'Aciertos', 'Errores', 'Impacto', 'Unidad', 'Desafío del Saber', 'Retos (logrado/meta)',
             'Pregunta', 'Respuesta elegida', 'Respuesta esperada']];
         for (const a of alumnos) {
-            for (const p of this.partidasEvaluadas(this.perfilesDocente()[a.clave])) {
+            const partidas = this.partidasEvaluadas(this.perfilesDocente()[a.clave])
+                .map(p => ({ p, fecha: this.fechaPartidaLima(p) }))
+                .sort((a, b) => b.fecha.localeCompare(a.fecha));
+            for (const { p, fecha } of partidas) {
                 const escala = Number.isFinite(p.nota) ? obtenerEscalaMINEDU(p.nota) : null;
                 const pregunta = this.resultadoPregunta(p);
                 const retos = Array.isArray(p.retos) ? p.retos.map(r => `${r.titulo} ${r.logrado}/${r.meta}`).join(' · ') : '';
-                filas.push([a.dni, a.nombre, a.grado, a.seccion, this.fechaPartidaLima(p), p.minijuego || p.juegoId, p.nivel,
+                filas.push([a.dni, a.nombre, a.grado, a.seccion, fecha, p.minijuego || p.juegoId, p.nivel,
                     p.superado === true || p.superado === 'SI' ? 'Superado' : 'No superado', p.puntaje, p.estrellas,
                     p.nota, escala ? `${escala.literal} - ${escala.descripcion}` : '', p.precisionPct, p.duracionSeg,
                     p.aciertos, p.errores, p.impacto, p.unidadImpacto,
@@ -926,18 +935,22 @@ class GestorAlmacenamiento {
 
     exportarExcel({ alumnos, metricas }) {
         if (!this.esSesionDocente()) return;
+        const fecha = this.fechaLima();
+        const ordenados = this.ordenarAlumnosReporte(alumnos);
+        const alcance = `Corte: ${fecha} (Lima) · ${metricas.totalAlumnos} estudiantes según los filtros del panel`;
         const indicadores = [
             ['Indicador', 'Valor'], ['Alumnos en el filtro', metricas.totalAlumnos], ['Alumnos evaluados', metricas.totalEvaluados],
             ['Agua (L)', metricas.totalLitrosAgua], ['Residuos (kg)', metricas.totalResiduos], ['Energía (kWh)', metricas.totalKwhEnergia],
             ['Área verde (m²)', metricas.totalAreaVerde], ['Residuos en Paracas', metricas.totalResiduosMar],
             ['Rutas de polinización', metricas.totalRutasPolen], ['Nota promedio', metricas.promedioCalificacion],
-            ['Nivel de logro', metricas.escalaPromedio.descripcion], ['Fecha local', this.fechaLima()]
+            ['Nivel de logro del promedio', metricas.escalaPromedio.descripcion], ['Fecha de emisión (Lima)', fecha]
         ];
         const archivo = crearLibroExcel([
-            { nombre: 'Indicadores', filas: indicadores }, { nombre: 'Alumnos', filas: this.filasResumen(alumnos) },
-            { nombre: 'Partidas', filas: this.filasPartidas(alumnos) }
+            { nombre: 'Indicadores', titulo: 'EcoRescate | Informe docente', subtitulo: alcance, filas: indicadores },
+            { nombre: 'Alumnos', titulo: 'Resumen por estudiante', subtitulo: alcance, filas: this.filasResumen(ordenados), filtros: true },
+            { nombre: 'Partidas', titulo: 'Detalle de partidas evaluadas', subtitulo: alcance, filas: this.filasPartidas(ordenados), filtros: true }
         ]);
-        this.descargar(archivo, `ecorescate_reporte_docente_${this.fechaLima().slice(0, 10)}.xlsx`);
+        this.descargar(archivo, `ecorescate_reporte_docente_${fecha.slice(0, 10)}.xlsx`);
     }
 
     exportarCSV({ alumnos }) {
@@ -948,7 +961,7 @@ class GestorAlmacenamiento {
             const seguro = /^[\s]*[=+@-]|^[\t\r\n]/.test(texto) ? `'${texto}` : texto;
             return `"${seguro.replace(/"/g, '""')}"`;
         };
-        const filas = this.filasResumen(alumnos).map(fila => fila.map(campoCSV).join(';'));
+        const filas = this.filasResumen(this.ordenarAlumnosReporte(alumnos)).map(fila => fila.map(campoCSV).join(';'));
         this.descargar(new Blob(['\uFEFF', filas.join('\r\n')], { type: 'text/csv;charset=utf-8' }),
             `ecorescate_resumen_docente_${this.fechaLima().slice(0, 10)}.csv`);
     }

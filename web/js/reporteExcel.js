@@ -11,28 +11,73 @@ function crearLibroExcel(hojas) {
         '[Content_Types].xml': `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
             <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
             <Default Extension="xml" ContentType="application/xml"/>
+            <Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>
             <Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>
             ${hojas.map((_, i) => `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`).join('')}
         </Types>`,
         '_rels/.rels': `<Relationships xmlns="${relacionesPaquete}"><Relationship Id="rId1" Type="${relaciones}/officeDocument" Target="xl/workbook.xml"/></Relationships>`,
-        'xl/workbook.xml': `<workbook xmlns="${formato}" xmlns:r="${relaciones}"><sheets>${hojas.map(({ nombre }, i) =>
+        'xl/workbook.xml': `<workbook xmlns="${formato}" xmlns:r="${relaciones}"><bookViews><workbookView activeTab="0"/></bookViews><sheets>${hojas.map(({ nombre }, i) =>
             `<sheet name="${escape(nombre)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`).join('')}</sheets></workbook>`,
         'xl/_rels/workbook.xml.rels': `<Relationships xmlns="${relacionesPaquete}">${hojas.map((_, i) =>
-            `<Relationship Id="rId${i + 1}" Type="${relaciones}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}</Relationships>`
+            `<Relationship Id="rId${i + 1}" Type="${relaciones}/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`).join('')}<Relationship Id="rId${hojas.length + 1}" Type="${relaciones}/styles" Target="styles.xml"/></Relationships>`
     };
-    for (const [i, { filas }] of hojas.entries()) {
-        const anchos = filas[0].map((titulo, columna) => Math.min(42, Math.max(14, titulo.length + 4,
-            ...filas.slice(1, 200).map(fila => String(fila[columna] ?? '').length + 2))));
+    const nombresFuente = '<name val="Calibri"/><family val="2"/>';
+    const relleno = color => `<fill><patternFill patternType="solid"><fgColor rgb="${color}"/><bgColor indexed="64"/></patternFill></fill>`;
+    const estilo = (fuente, fondo, alineacion) => `<xf numFmtId="0" fontId="${fuente}" fillId="${fondo}" borderId="0" xfId="0" applyFont="1" applyFill="1" applyAlignment="1"><alignment vertical="center" ${alineacion}/></xf>`;
+    partes['xl/styles.xml'] = `<styleSheet xmlns="${formato}">
+        <fonts count="4">
+            <font><sz val="11"/><color rgb="FF182E31"/>${nombresFuente}</font>
+            <font><b/><sz val="16"/><color rgb="FFFFFFFF"/>${nombresFuente}</font>
+            <font><b/><sz val="11"/><color rgb="FFFFFFFF"/>${nombresFuente}</font>
+            <font><sz val="11"/><color rgb="FF355662"/>${nombresFuente}</font>
+        </fonts>
+        <fills count="5"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill>
+            ${relleno('FF163F42')}${relleno('FF226263')}${relleno('FFEDF5F4')}</fills>
+        <borders count="1"><border><left/><right/><top/><bottom/><diagonal/></border></borders>
+        <cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs>
+        <cellXfs count="6"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/>
+            ${estilo(1, 2, '')}${estilo(3, 4, 'wrapText="1"')}${estilo(2, 3, 'wrapText="1"')}
+            ${estilo(0, 0, 'wrapText="1"')}${estilo(0, 4, 'wrapText="1"')}
+        </cellXfs>
+        <cellStyles count="1"><cellStyle name="Normal" xfId="0" builtinId="0"/></cellStyles>
+    </styleSheet>`;
+
+    const letra = indice => {
+        let codigo = '';
+        for (let n = indice + 1; n > 0; n = Math.floor((n - 1) / 26)) {
+            codigo = String.fromCharCode(65 + (n - 1) % 26) + codigo;
+        }
+        return codigo;
+    };
+    const celda = (valor, ref, estilo) => typeof valor === 'number' && Number.isFinite(valor)
+        ? `<c r="${ref}" s="${estilo}"><v>${valor}</v></c>`
+        : `<c r="${ref}" s="${estilo}" t="inlineStr"><is><t xml:space="preserve">${escape(valor ?? '')}</t></is></c>`;
+
+    for (const [i, { titulo, subtitulo, filas, filtros }] of hojas.entries()) {
+        const ultimaColumna = letra(filas[0].length - 1);
+        const anchos = filas[0].map((texto, c) => Math.min(44, Math.max(13, texto.length + 3,
+            ...filas.slice(1, 200).map(fila => String(fila[c] ?? '').length + 2))));
         const columnas = anchos.map((ancho, n) => `<col min="${n + 1}" max="${n + 1}" width="${ancho}" customWidth="1"/>`).join('');
-        const datos = filas.map((fila, n) => `<row r="${n + 1}">${fila.map((valor, c) => {
-            const ref = `${String.fromCharCode(65 + c)}${n + 1}`;
-            return typeof valor === 'number' && Number.isFinite(valor)
-                ? `<c r="${ref}"><v>${valor}</v></c>`
-                : `<c r="${ref}" t="inlineStr"><is><t xml:space="preserve">${escape(valor ?? '')}</t></is></c>`;
-        }).join('')}</row>`).join('');
+        const datos = filas.map((fila, n) => {
+            const r = n + 4;
+            const altura = n === 0 ? ' ht="34" customHeight="1"' : '';
+            const estiloFila = n === 0 ? 3 : n % 2 ? 4 : 5;
+            return `<row r="${r}"${altura}>${fila.map((valor, c) => celda(valor, `${letra(c)}${r}`, estiloFila)).join('')}</row>`;
+        }).join('');
+        const rango = `A4:${ultimaColumna}${filas.length + 3}`;
         partes[`xl/worksheets/sheet${i + 1}.xml`] = `<worksheet xmlns="${formato}">
-            <sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews>
-            <cols>${columnas}</cols><sheetData>${datos}</sheetData></worksheet>`;
+            <sheetPr><pageSetUpPr fitToPage="1"/></sheetPr>
+            <sheetViews><sheetView showGridLines="0" workbookViewId="0"><pane ySplit="4" topLeftCell="A5" activePane="bottomLeft" state="frozen"/>
+                <selection pane="bottomLeft" activeCell="A5" sqref="A5"/></sheetView></sheetViews>
+            <cols>${columnas}</cols><sheetData>
+                <row r="1" ht="30" customHeight="1">${celda(titulo, 'A1', 1)}</row>
+                <row r="2" ht="30" customHeight="1">${celda(subtitulo, 'A2', 2)}</row>
+                ${datos}
+            </sheetData>${filtros ? `<autoFilter ref="${rango}"/>` : ''}
+            <mergeCells count="2"><mergeCell ref="A1:${ultimaColumna}1"/><mergeCell ref="A2:${ultimaColumna}2"/></mergeCells>
+            <pageMargins left="0.35" right="0.35" top="0.45" bottom="0.45" header="0.2" footer="0.2"/>
+            <pageSetup paperSize="9" orientation="landscape" fitToWidth="1" fitToHeight="0"/>
+        </worksheet>`;
     }
 
     const tablaCRC = Uint32Array.from({ length: 256 }, (_, valor) => {
