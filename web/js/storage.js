@@ -957,13 +957,33 @@ class GestorAlmacenamiento {
     exportarResumenExcel({ alumnos }) {
         if (!this.esSesionDocente()) return;
         const fecha = this.fechaLima();
-        const archivo = crearLibroExcel([{
-            nombre: 'Alumnos',
-            titulo: 'EcoRescate | Resumen de alumnos',
-            subtitulo: `Corte: ${fecha} (Lima) · ${alumnos.length} estudiantes según los filtros del panel`,
-            filas: this.filasResumen(this.ordenarAlumnosReporte(alumnos)),
-            filtros: true
-        }]);
+        const [anio, mes, dia] = fecha.slice(0, 10).split('-');
+        const emitido = `${dia}/${mes}/${anio} · ${fecha.slice(11)} h (Lima)`;
+        const detalle = `Operación EcoRescate · Educación primaria · ${alumnos.length} estudiantes · Emisión: ${emitido}`;
+        const filas = this.filasResumen(this.ordenarAlumnosReporte(alumnos));
+        const archivo = crearLibroExcel([
+            {
+                nombre: 'Evaluación',
+                titulo: 'Informe de seguimiento escolar',
+                subtitulo: detalle,
+                filas: filas.map((fila, indice) => {
+                    const evaluacion = fila.slice(0, 8);
+                    if (indice > 0) {
+                        evaluacion[0] ||= 'Pendiente';
+                        evaluacion[4] ??= 'Sin nota';
+                    }
+                    return evaluacion;
+                }),
+                filtros: true
+            },
+            {
+                nombre: 'Avance e impacto',
+                titulo: 'Avance e impacto ambiental por estudiante',
+                subtitulo: detalle,
+                filas: filas.map(fila => [...fila.slice(0, 4), ...fila.slice(8)]),
+                filtros: true
+            }
+        ]);
         this.descargar(archivo, `ecorescate_resumen_alumnos_${fecha.slice(0, 10)}.xlsx`);
     }
 
