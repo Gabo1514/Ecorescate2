@@ -5,7 +5,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Operación EcoRescate - Videojuego Educativo Ambiental</title>
-    <link rel="stylesheet" href="css/styles.css?v=27">
+    <link rel="stylesheet" href="css/styles.css?v=28">
 </head>
 
 <body>
@@ -203,7 +203,6 @@
 
         <!-- 3. PANTALLA LIENZO DE JUEGO (CANVAS 1000x640) -->
         <section class="pantalla-juego" id="vistaJuego" style="display: none;" aria-label="Partida">
-            <p class="orientacion-juego">Gira tu equipo para ver el juego más grande.</p>
             <nav class="controles-partida" aria-label="Controles de la partida">
                 <button type="button" class="boton-navegacion" id="btnMenuPartida">
                     <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 11 12 3l9 8v9h-6v-6H9v6H3z"/></svg>
@@ -223,6 +222,10 @@
                 <div><strong>Práctica · Sin límite de tiempo</strong><span id="textoPistaPractica"></span></div>
                 <button type="button" class="boton-navegacion" id="btnAccionPractica" hidden>Comenzar</button>
             </aside>
+            <div class="lienzo-contenedor">
+                <canvas id="lienzoJuego" width="1000" height="640" tabindex="-1" aria-label="Área de juego"></canvas>
+            </div>
+            <p class="orientacion-juego">Gira el celular para ver la partida más grande.</p>
             <div class="panel-poder" id="panelPoder" hidden>
                 <div class="poder-texto">
                     <strong id="nombrePoderEco"></strong>
@@ -235,9 +238,6 @@
                     <div class="via-poder"><i id="cargaPoderEco"></i></div>
                     <span id="estadoPoderEco"></span>
                 </div>
-            </div>
-            <div class="lienzo-contenedor">
-                <canvas id="lienzoJuego" width="1000" height="640" tabindex="-1" aria-label="Área de juego"></canvas>
             </div>
             <div class="avisos-partida">
                 <p id="metasPartida" aria-label="Progreso de objetivos"></p>
@@ -321,7 +321,7 @@
 
             <section class="seccion-docente" id="gestionAulaNube" aria-labelledby="tituloAulaNube" hidden>
                 <h3 id="tituloAulaNube">Accesos del aula</h3>
-                <p>Crea un enlace personal por estudiante y registra el nombre que usará al entrar. Para la presentación puedes usar datos ficticios.</p>
+                <p>Los estudiantes se registran con su DNI, nombre, grado y sección. Usa esta sección si necesitas crear un enlace personal de acceso.</p>
                 <form id="formAltaAula" class="barra-filtros-docente">
                     <div class="filtro-item"><label for="aliasAlumnoNube">Nombre o alias</label><input id="aliasAlumnoNube" class="input-eco" minlength="2" maxlength="50" required></div>
                     <div class="filtro-item"><label for="gradoAlumnoNube">Grado</label><input id="gradoAlumnoNube" class="input-eco" type="number" min="1" max="6" value="5" required></div>
@@ -702,7 +702,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=28"></script>
+    <script src="js/main.js?v=29"></script>
 </body>
 
 </html>

@@ -224,7 +224,7 @@ class AppEcoRescate {
         formAula.hidden = !mostrarNube;
         document.getElementById('registroEstudianteLocal').hidden = mostrarNube;
         if (!mostrarNube) document.getElementById('instruccionAccesoEstudiante').textContent =
-            'Estás en el modo local de demostración. Usa un perfil de prueba de este navegador.';
+            'El progreso de esta sesión se guarda en este navegador.';
         const dniAula = document.getElementById('dniAulaEstudiante');
         dniAula.addEventListener('input', () => { dniAula.value = dniAula.value.replace(/\D/g, '').slice(0, 8); });
         formAula.addEventListener('submit', event => {

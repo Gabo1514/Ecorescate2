@@ -2481,3 +2481,36 @@ body {
     .acceso-aula { padding: 10px 9px; gap: 7px; }
     .acceso-campo :is(input, select) { padding-inline: 7px; }
 }
+
+/* Texto de lectura y controles de las misiones */
+:where(.portada-contenido, .mision-contenido, .tarjeta-hub-textos, .mapa-info, .tarjeta-practica)
+:is(p, strong, small, span),
+:is(.mision-lugar, .tarjeta-desc, .mision-progreso, .tarjeta-hub-textos > span,
+    .tarjeta-hub-textos > strong, .acceso-campo label, .acceso-campo small,
+    .acceso-bienvenida p, .acceso-aula-titulo p, .acceso-practica small,
+    .acceso-mensaje, .orientacion-juego, .avisos-partida p, .poder-texto span,
+    .pista-practica span) {
+    font-size: max(16px, 1rem);
+    line-height: 1.4;
+}
+
+.orientacion-juego {
+    margin: 5px 0 8px;
+    color: #254839;
+}
+
+@media (max-width: 560px) {
+    .grid-hub-actividades {
+        grid-template-columns: 1fr;
+    }
+
+    .mision-progreso,
+    .controles-partida {
+        flex-wrap: wrap;
+    }
+
+    .controles-partida button {
+        min-height: 44px;
+        font-size: max(16px, 1rem);
+    }
+}
