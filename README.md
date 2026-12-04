@@ -55,13 +55,13 @@ where id = '00000000-0000-0000-0000-000000000000';
 
 ### Aula sincronizada
 
-Aplica en orden `supabase/01-aula-ecorescate.sql`, `supabase/02-identidad-alumno.sql` y `supabase/03-registro-directo.sql` en el editor SQL del proyecto Supabase. Los estudiantes se registran directamente en la web. El docente puede actualizar las partidas desde su panel. Para convertir un código anterior en enlace, agrega al final de la URL del juego el fragmento `#aula=` seguido del código original.
+Aplica en orden `supabase/01-aula-ecorescate.sql`, `supabase/02-identidad-alumno.sql`, `supabase/03-registro-directo.sql`, `supabase/04-dni-docente.sql` y `supabase/05-nombre-estudiante.sql` en el editor SQL del proyecto Supabase. Los estudiantes se registran directamente en la web. El docente puede actualizar las partidas desde su panel. Para convertir un código anterior en enlace, agrega al final de la URL del juego el fragmento `#aula=` seguido del código original.
 
-- Con una sola cuenta docente, el registro directo agrega al estudiante a su panel. Los enlaces existentes siguen disponibles para los perfiles creados previamente. Al primer ingreso se vincula el DNI y Supabase rechaza otro nombre para ese mismo número. La base guarda una huella privada del DNI. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
+- Con una sola cuenta docente, el registro directo agrega al estudiante a su panel. Los enlaces existentes siguen disponibles para los perfiles creados previamente. Al primer ingreso se vincula el DNI y Supabase rechaza otro nombre para ese mismo número. La base conserva una huella del DNI para validar la identidad y guarda el número en una tabla privada. Dentro del sitio, solo el docente responsable puede consultarlo desde su panel. Los registros nuevos requieren nombre y apellido, con un máximo de 25 caracteres. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
 - El docente usa **Actualizar partidas del aula** y abre la ficha del alumno. La nota, el comentario y el estado archivado se guardan en Supabase.
 - El cuadro del aula muestra puestos de compañeros sin publicar sus nombres. Los puntajes provienen de las partidas registradas por el juego. La nota docente se guarda por separado.
 - Ante un fallo de red, conserva la pestaña y pulsa **Reintentar guardado**. Si otro equipo cambió el mismo perfil, el juego avisa y protege la revisión ya guardada.
-- El registro directo utiliza una credencial aleatoria guardada en el navegador para proteger el progreso. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, los perfiles creados previamente por el docente pueden volver a usar su enlace original. La sesión docente se restablece al actualizar o cerrar la pestaña.
+- El registro directo utiliza una credencial aleatoria guardada en el navegador para proteger el progreso. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, los perfiles creados previamente por el docente pueden volver a usar su enlace original. Si actualizas o cierras la pestaña, vuelve a iniciar sesión como docente.
 
 ## Portal docente local
 
