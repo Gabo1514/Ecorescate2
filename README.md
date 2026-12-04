@@ -6,7 +6,7 @@ Videojuego sobre el cuidado del ambiente en Ica, Perú, para estudiantes de prim
 
 - [Jugar en GitHub Pages](https://gabo1514.github.io/Ecorescate2/web/). También puedes abrir `web/index.html` directamente en el navegador.
 - Pulsa **Probar sin registrarme** para conocer cualquiera de las seis misiones. La práctica usa los objetivos del primer nivel y el reloj no pone fin a la partida. Los intentos de práctica no cuentan para la nota, los premios ni el avance.
-- En la web, selecciona **Soy Estudiante** y escribe tu DNI, nombre, grado y sección. Usa el mismo navegador para recuperar tu progreso. En modo local, el progreso se guarda en el navegador.
+- En la web, selecciona **Soy Estudiante** y escribe tu DNI, nombre, grado y sección. Puedes recuperar tu progreso desde cualquier navegador con esos mismos datos. En modo local, el progreso se guarda en el navegador.
 - En un equipo compartido, abre el botón de perfil y elige **Cerrar sesión** para cambiar de estudiante. Si juegas en un celular, gíralo a horizontal para ver los retos con más espacio.
 
 ## Las seis misiones
@@ -55,13 +55,13 @@ where id = '00000000-0000-0000-0000-000000000000';
 
 ### Aula sincronizada
 
-Aplica en orden `supabase/01-aula-ecorescate.sql`, `supabase/02-identidad-alumno.sql`, `supabase/03-registro-directo.sql`, `supabase/04-dni-docente.sql` y `supabase/05-nombre-estudiante.sql` en el editor SQL del proyecto Supabase. Los estudiantes se registran directamente en la web. El docente puede actualizar las partidas desde su panel. Para convertir un código anterior en enlace, agrega al final de la URL del juego el fragmento `#aula=` seguido del código original.
+Aplica en orden `supabase/01-aula-ecorescate.sql`, `supabase/02-identidad-alumno.sql`, `supabase/03-registro-directo.sql`, `supabase/04-dni-docente.sql`, `supabase/05-nombre-estudiante.sql` y `supabase/06-acceso-multinavegador.sql` en el editor SQL del proyecto Supabase. Los estudiantes se registran directamente en la web. El docente puede actualizar las partidas desde su panel. Para convertir un código anterior en enlace, agrega al final de la URL del juego el fragmento `#aula=` seguido del código original.
 
 - Con una sola cuenta docente, el registro directo agrega al estudiante a su panel. Los enlaces existentes siguen disponibles para los perfiles creados previamente. Al primer ingreso se vincula el DNI y Supabase rechaza otro nombre para ese mismo número. La base conserva una huella del DNI para validar la identidad y guarda el número en una tabla privada. Dentro del sitio, solo el docente responsable puede consultarlo desde su panel. Los registros nuevos requieren nombre y apellido, con un máximo de 25 caracteres. Su progreso evaluado, estrellas, medallas, monedas y personalización se sincronizan al cambiar.
 - El docente usa **Actualizar partidas del aula** y abre la ficha del alumno. La nota, el comentario y el estado archivado se guardan en Supabase.
 - El cuadro del aula muestra puestos de compañeros sin publicar sus nombres. Los puntajes provienen de las partidas registradas por el juego. La nota docente se guarda por separado.
 - Ante un fallo de red, conserva la pestaña y pulsa **Reintentar guardado**. Si otro equipo cambió el mismo perfil, el juego avisa y protege la revisión ya guardada.
-- El registro directo utiliza una credencial aleatoria guardada en el navegador para proteger el progreso. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, los perfiles creados previamente por el docente pueden volver a usar su enlace original. Si actualizas o cierras la pestaña, vuelve a iniciar sesión como docente.
+- El registro directo permite volver a ingresar desde cualquier navegador con DNI, nombre, grado y sección. Quien conozca esos cuatro datos puede abrir el perfil. La sesión de juego usa una credencial aleatoria por navegador para guardar el progreso. Las partidas antiguas, datos de práctica y perfiles locales quedan fuera de la sincronización. Al cambiar de dispositivo, los perfiles creados previamente por el docente pueden volver a usar su enlace original. Si actualizas o cierras la pestaña, vuelve a iniciar sesión como docente.
 
 ## Portal docente local
 
