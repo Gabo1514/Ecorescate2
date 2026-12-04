@@ -444,7 +444,9 @@
                         <div class="acceso-campo">
                             <label for="nombreAulaEstudiante">Tu nombre y apellido</label>
                             <input type="text" id="nombreAulaEstudiante" autocomplete="off" minlength="2"
-                                maxlength="50" placeholder="Ejemplo: Ana Quispe" required>
+                                maxlength="25" placeholder="Ejemplo: Ana Quispe" aria-describedby="ayudaNombreAula" required>
+                            <small id="ayudaNombreAula">Escribe un nombre y un apellido. Máximo 25 caracteres.</small>
+                            <button class="boton-navegacion" id="btnNombreRegistrado" type="button" aria-pressed="false">Usar mi nombre ya registrado</button>
                         </div>
                         <div class="acceso-grupo">
                             <div class="acceso-campo">
@@ -490,7 +492,7 @@
                                 <label for="inputNombre">Nombre y apellido del alumno:</label>
                                 <input type="text" id="inputNombre" placeholder="Ej: Ana Quispe" required
                                     autocomplete="name" aria-describedby="pistaNombre">
-                                <small id="pistaNombre">De 2 a 5 palabras y hasta 50 caracteres.</small>
+                                <small id="pistaNombre">De 2 a 5 palabras y hasta 25 caracteres para perfiles nuevos.</small>
                             </div>
 
                             <div style="display: flex; gap: 14px;">
@@ -692,7 +694,7 @@
     <script src="js/SembradoresVerde.js?v=16"></script>
     <script src="js/MareaParacas.js?v=16"></script>
     <script src="js/BailePolen.js?v=16"></script>
-    <script src="js/main.js?v=31"></script>
+    <script src="js/main.js?v=32"></script>
 </body>
 
 </html>

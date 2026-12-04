@@ -34,6 +34,7 @@ class AppEcoRescate {
         if (invitacion && !window.storageEco.usaDocenteLocal()) {
             history.replaceState(history.state, '', window.location.pathname + window.location.search);
             this.invitacionAula = invitacion[1].toLowerCase();
+            this.usarNombreRegistrado(true);
             document.getElementById('formAccesoAula').hidden = false;
             document.getElementById('mensajeAccesoAula').textContent = '';
             document.getElementById('instruccionAccesoEstudiante').textContent =
@@ -227,6 +228,11 @@ class AppEcoRescate {
             'El progreso de esta sesión se guarda en este navegador.';
         const dniAula = document.getElementById('dniAulaEstudiante');
         dniAula.addEventListener('input', () => { dniAula.value = dniAula.value.replace(/\D/g, '').slice(0, 8); });
+        const btnNombreRegistrado = document.getElementById('btnNombreRegistrado');
+        btnNombreRegistrado.addEventListener('click', () => {
+            this.usarNombreRegistrado(btnNombreRegistrado.getAttribute('aria-pressed') !== 'true');
+            document.getElementById('nombreAulaEstudiante').focus();
+        });
         formAula.addEventListener('submit', event => {
             event.preventDefault();
             this.ingresarAlAula();
@@ -527,12 +533,31 @@ class AppEcoRescate {
         this.modalRegistro.classList.add('activo');
     }
 
+    usarNombreRegistrado(activo) {
+        const boton = document.getElementById('btnNombreRegistrado');
+        boton.setAttribute('aria-pressed', String(activo));
+        document.getElementById('nombreAulaEstudiante').maxLength = activo ? 50 : 25;
+        document.getElementById('ayudaNombreAula').textContent = activo
+            ? 'Escribe tu nombre tal como lo registraste la primera vez.'
+            : 'Escribe un nombre y un apellido. Máximo 25 caracteres.';
+    }
+
     async ingresarAlAula() {
         const storage = window.storageEco;
         const estado = document.getElementById('mensajeAccesoAula');
         const boton = document.querySelector('#formAccesoAula [type="submit"]');
         const codigo = this.invitacionAula;
         if (boton.disabled) return;
+        const campoNombre = document.getElementById('nombreAulaEstudiante');
+        const nombre = campoNombre.value.trim().replace(/\s+/g, ' ');
+        const nombreRegistrado = document.getElementById('btnNombreRegistrado').getAttribute('aria-pressed') === 'true';
+        if (!codigo && !nombreRegistrado && (nombre.length > 25 ||
+            !/^[A-Za-zÀ-ÖØ-öø-ÿ]+(?:[-'’][A-Za-zÀ-ÖØ-öø-ÿ]+)*(?: [A-Za-zÀ-ÖØ-öø-ÿ]+(?:[-'’][A-Za-zÀ-ÖØ-öø-ÿ]+)*)+$/.test(nombre))) {
+            estado.dataset.estado = 'error';
+            estado.textContent = 'Escribe un nombre y un apellido, con un máximo de 25 caracteres.';
+            campoNombre.focus();
+            return;
+        }
         boton.disabled = true;
         estado.dataset.estado = 'cargando';
         estado.textContent = 'Estamos revisando tus datos…';
@@ -545,13 +570,14 @@ class AppEcoRescate {
             if (storage.esSesionDocente()) await this.salirPanelDocente();
             const identidad = {
                 dni: document.getElementById('dniAulaEstudiante').value.trim(),
-                nombre: document.getElementById('nombreAulaEstudiante').value.trim().replace(/\s+/g, ' '),
+                nombre,
                 grado: Number(document.getElementById('gradoAulaEstudiante').value),
                 seccion: document.getElementById('seccionAulaEstudiante').value
             };
             if (codigo) await storage.abrirAlumnoNube(codigo, identidad);
             else await storage.registrarAlumnoNube(identidad);
             boton.form.reset();
+            this.usarNombreRegistrado(false);
             if (codigo && this.invitacionAula === codigo) this.invitacionAula = null;
             document.getElementById('instruccionAccesoEstudiante').textContent =
                 '¿Listo para una misión en Ica? Completa tus datos para guardar tu avance.';
@@ -589,8 +615,8 @@ class AppEcoRescate {
         }
         const reconocido = window.storageEco.buscarEstudiante(codigo)?.perfil;
         if (!reconocido || nombre !== reconocido.nombre.trim().replace(/\s+/g, ' ')) {
-            if (nombre.length > 50 || !/^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*(?: [\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*){1,4}$/u.test(nombre)) {
-                alert('Escribe nombre y apellido. Usa entre 2 y 5 palabras y un máximo de 50 caracteres.');
+            if (nombre.length > 25 || !/^[\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*(?: [\p{L}\p{M}]+(?:[-'’][\p{L}\p{M}]+)*){1,4}$/u.test(nombre)) {
+                alert('Escribe nombre y apellido. Usa entre 2 y 5 palabras y un máximo de 25 caracteres.');
                 this.inputNombre.focus();
                 return;
             }
